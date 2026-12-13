@@ -24,7 +24,7 @@ CSPICE C API as `unsafe` functions.
 `cspice-sys` links against the CSPICE C library, which is **not bundled** with this repository.
 There are three ways to provide it:
 
-1. **Download during build** (easiest): enable the `downloadcspice` feature of `cspice-sys`, which
+1. **Download during build** (easiest): enable the `downloadcspice` feature of `cspice`, which
    fetches a prebuilt package from
    [naif.jpl.nasa.gov](https://naif.jpl.nasa.gov/pub/naif/toolkit/C/) into the build directory.
    Supported for 64-bit Linux, macOS and Windows.
@@ -40,10 +40,7 @@ and `CSPICE_CLANG_ROOT` environment variables.
 
 ```toml
 [dependencies]
-cspice = "0.1"
-
-# Option 1 only: download CSPICE from NAIF during the cspice-sys build
-cspice-sys = { version = "1.0", features = ["downloadcspice"] }
+cspice = { version = "0.1", features = ["downloadcspice"] }
 ```
 
 ## Usage

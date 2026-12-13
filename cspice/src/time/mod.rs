@@ -157,4 +157,32 @@ mod tests {
             jd
         );
     }
+
+    #[cfg(feature = "chrono")]
+    #[test]
+    fn test_chrono_conversions() {
+        let cases = [
+            (
+                "2024-02-29T00:15:56.5+05:30",
+                DateTime::<Gregorian, _>::new(2024, 2, 29, 0, 15, 56.5, Utc::new(5, 30)),
+            ),
+            (
+                "2023-12-31T23:59:59.125-03:30",
+                DateTime::new(2023, 12, 31, 23, 59, 59.125, Utc::new(-3, 30)),
+            ),
+            (
+                "2000-01-01T12:00:00Z",
+                DateTime::new(2000, 1, 1, 12, 0, 0.0, Utc::default()),
+            ),
+        ];
+
+        for (timestamp, local) in cases {
+            let expected = chrono::DateTime::parse_from_rfc3339(timestamp).unwrap();
+            assert_eq!(DateTime::from(expected), local);
+
+            let converted = chrono::DateTime::<chrono::FixedOffset>::from(local);
+            assert_eq!(converted, expected);
+            assert_eq!(converted.offset(), expected.offset());
+        }
+    }
 }
