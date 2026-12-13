@@ -170,7 +170,7 @@ impl From<chrono::DateTime<chrono::FixedOffset>>
 {
     fn from(c: chrono::DateTime<chrono::FixedOffset>) -> Self {
         use chrono::{Datelike, Timelike};
-        let seconds = c.second() as f32 + c.nanosecond() as f32 / 1_000_000.0;
+        let seconds = c.second() as f32 + c.nanosecond() as f32 / 1_000_000_000.0;
         DateTime::new(
             c.year() as i16,
             c.month() as u8,
@@ -188,15 +188,20 @@ impl From<DateTime<super::calendar::Gregorian, super::system::Utc>>
     for chrono::DateTime<chrono::FixedOffset>
 {
     fn from(t: DateTime<super::calendar::Gregorian, super::system::Utc>) -> Self {
-        use chrono::TimeZone;
-        let ns = t.second.fract() * 1_000_000_f32;
-        chrono::FixedOffset::east(t.system.to_zone_seconds())
-            .ymd(t.year as i32, t.month as u32, t.day as u32)
-            .and_hms_nano(
+        use chrono::{TimeZone, Timelike};
+        let ns = t.second.fract() * 1_000_000_000_f32;
+        chrono::FixedOffset::east_opt(t.system.to_zone_seconds())
+            .unwrap()
+            .with_ymd_and_hms(
+                t.year as i32,
+                t.month as u32,
+                t.day as u32,
                 t.hour as u32,
                 t.minute as u32,
                 t.second.floor() as u32,
-                ns as u32,
             )
+            .unwrap()
+            .with_nanosecond(ns as u32)
+            .unwrap()
     }
 }
