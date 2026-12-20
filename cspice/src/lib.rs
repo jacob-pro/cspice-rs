@@ -181,20 +181,39 @@ impl<'t> CSpice<'t> {
 mod tests {
     use super::{
         CSpice, CellOps, CoordinateOps, GfOps, KernelOps, SpkOps, TimeOps, VectorOps, WindowOps,
+        SPICE_LOCK,
     };
     use static_assertions::assert_not_impl_any;
     use std::path::PathBuf;
     use std::sync::Once;
+    use std::thread;
 
     assert_not_impl_any!(CSpice<'static>: Send, Sync);
-    assert_not_impl_any!(CellOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(CoordinateOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(GfOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(KernelOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(SpkOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(TimeOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(VectorOps: Send, Sync, Copy, Clone);
-    assert_not_impl_any!(WindowOps: Send, Sync, Copy, Clone);
+    assert_not_impl_any!(CellOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(CoordinateOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(GfOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(KernelOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(SpkOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(TimeOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(VectorOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(WindowOps: Send, Sync, Copy, Clone, Default);
+
+    fn assert_other_thread_excluded() {
+        thread::spawn(|| assert!(SPICE_LOCK.try_lock().is_none()))
+            .join()
+            .unwrap();
+    }
+
+    #[test]
+    fn nested_handles_hold_lock_until_last_drop() {
+        let outer = CSpice::acquire();
+        assert_other_thread_excluded();
+        let inner = CSpice::acquire();
+        drop(outer);
+        assert_other_thread_excluded();
+        drop(inner);
+        assert!(!SPICE_LOCK.is_owned_by_current_thread());
+    }
 
     /// Load test data (once)
     pub fn load_test_data() {
