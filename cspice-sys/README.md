@@ -15,10 +15,7 @@ Read the [official CSPICE documentation online](https://naif.jpl.nasa.gov/pub/na
 Firstly, you must have [Clang](https://releases.llvm.org/download.html) installed and on your `PATH` to be able to generate 
 the bindings.
 
-If you're on a Unix-like system and have CSPICE installed in the standard paths (`libcspice.a` in `/usr/lib` and headers in `/usr/include`),
-that version will be used by default.
-
-Alternatively, you can enable the `downloadcspice` feature on the crate to automatically download CSPICE from NAIF servers
+Enable the `downloadcspice` feature on the crate to automatically download CSPICE from NAIF servers
 when this crate is built. Be aware that this will increase build time and require an internet connection on every clean build.
 
 You can also download CSPICE and tell this crate about where to find it manually:
