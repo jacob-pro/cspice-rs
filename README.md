@@ -40,35 +40,19 @@ and `CSPICE_CLANG_ROOT` environment variables.
 
 ```toml
 [dependencies]
-cspice = { version = "0.1", features = ["downloadcspice"] }
+cspice = { version = "0.2", features = ["downloadcspice"] }
 ```
 
 ## Usage
 
 See [`cspice/examples/moon.rs`](./cspice/examples/moon.rs) for a runnable example: it loads the
 leap second kernel and a planetary ephemeris, converts a UTC string into ephemeris time and
-queries the state of the Moon relative to the Earth. Both kernels are in
-[`cspice/test_data`](./cspice/test_data), so `cargo run -p cspice --example moon` works from that
-directory; NAIF publishes the same files under
-[generic kernels](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/).
+queries the state of the Moon relative to the Earth.
 
-The example is compiled and run by CI, so it stays in sync with the API.
-
-## Error handling
-
-CSPICE's default error action is `ABORT`, which terminates the whole process. This crate switches
-the action to `RETURN` and the error device to `NULL` before first use, so every wrapper returns
-a `Result` instead: failures are reported as [`cspice::Error`](./cspice/src/error.rs) values
-carrying the short message, explanation, long message and traceback from the CSPICE error
-machinery. The action and device can be changed at runtime through the `cspice::error` module.
-
-## Thread safety
-
-SPICE keeps its state in globals and
-[is not thread safe](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/problems.html#Problem:%20SPICE%20code%20is%20not%20thread%20safe.).
-All safe functions in this crate therefore serialise their calls through an internal reentrant
-mutex. If you call into `cspice-sys` directly, wrap those calls with [`cspice::with_spice_lock()`]
-or [`cspice::try_with_spice_lock()`] to keep the rest of the library sound.
+```bash
+cd cspice/test_data
+cargo run -p cspice --example moon --features downloadcspice
+```
 
 ## Coverage
 
@@ -78,23 +62,24 @@ The `cspice` crate currently wraps:
 - **Ephemeris (SPK)**: position and state queries by body name or NAIF ID, with aberration
   corrections
 - **Time**: `Et` seconds-past-J2000, string conversion in both directions, calendars, Julian
-  dates, `DateTime` and `JulianDate` types
+  dates and optional `chrono` conversions.
 - **Coordinates**: rectangular, azimuth/elevation and related systems
-- **Error handling**: error action and output device configuration, structured errors
+- **Vectors**: angular separation between 3D vectors
+- **Error handling**: integration with Rust's `Result<>` type
 - **Cells and windows**: SPICE `SpiceCell` based interval arithmetic
 - **Geometry finder**: angular separation searches
 
 ## Contributing
 
-Issues and pull requests are welcome. The test suite needs single-threaded execution because the
-SPICE library is guarded by one global lock:
+Issues and pull requests are welcome.
+
+CI runs the test suite on Linux, macOS and Windows, as well as formatting and linting.
+Use the Makefile to run formatting and tests locally:
 
 ```bash
-cargo test --workspace -- --test-threads=1
+make format
+make test
 ```
-
-CI runs the test suite on Linux, macOS and Windows, and additionally checks clippy on all three,
-`cargo fmt --check` and `cargo-sort --check` on Linux.
 
 ## License
 

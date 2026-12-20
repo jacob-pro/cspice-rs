@@ -1,7 +1,7 @@
 //! Functions for converting between different types of coordinates.
-use crate::with_spice_lock_or_panic;
 use cspice_sys::{azlrec_c, recazl_c, reclat_c, recrad_c, SpiceBoolean, SpiceDouble};
 use derive_more::Into;
+use std::marker::PhantomData;
 
 /// Rectangular coordinates
 #[repr(C)]
@@ -36,70 +36,12 @@ pub struct AzEl {
     pub el: SpiceDouble,
 }
 
-impl AzEl {
-    /// See [recazl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html)
-    pub fn from_rect(mut rect: Rectangular, azccw: bool, elplsz: bool) -> Self {
-        with_spice_lock_or_panic(|| {
-            let mut az_el = AzEl::default();
-            unsafe {
-                recazl_c(
-                    &mut rect.x as *mut SpiceDouble,
-                    azccw as SpiceBoolean,
-                    elplsz as SpiceBoolean,
-                    &mut az_el.range,
-                    &mut az_el.az,
-                    &mut az_el.el,
-                )
-            };
-            az_el
-        })
-    }
-}
-
-impl Rectangular {
-    /// See [azlrec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html)
-    pub fn from_azel(azel: AzEl, azccw: bool, elplsz: bool) -> Self {
-        with_spice_lock_or_panic(|| {
-            let mut rect = [0.0f64; 3];
-            unsafe {
-                azlrec_c(
-                    azel.range,
-                    azel.az,
-                    azel.el,
-                    azccw as SpiceBoolean,
-                    elplsz as SpiceBoolean,
-                    rect.as_mut_ptr(),
-                )
-            };
-            rect.into()
-        })
-    }
-}
-
 /// Range, right ascension, and declination.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct RaDec {
     pub range: SpiceDouble,
     pub ra: SpiceDouble,
     pub dec: SpiceDouble,
-}
-
-impl From<Rectangular> for RaDec {
-    /// See [recrad_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html).
-    fn from(mut rect: Rectangular) -> Self {
-        with_spice_lock_or_panic(|| {
-            let mut ra_dec = RaDec::default();
-            unsafe {
-                recrad_c(
-                    &mut rect.x as *mut SpiceDouble,
-                    &mut ra_dec.range,
-                    &mut ra_dec.ra,
-                    &mut ra_dec.dec,
-                )
-            };
-            ra_dec
-        })
-    }
 }
 
 /// Latitudinal coordinates.
@@ -110,27 +52,92 @@ pub struct Latitudinal {
     pub latitude: SpiceDouble,
 }
 
-impl From<Rectangular> for Latitudinal {
+/// Coordinate conversions available through [`crate::CSpice::coordinates`].
+pub struct CoordinateOps(pub(crate) PhantomData<*mut ()>);
+
+impl CoordinateOps {
+    /// See [recazl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html)
+    pub fn rect_to_azel(&self, rect: Rectangular, azccw: bool, elplsz: bool) -> AzEl {
+        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut az_el = AzEl::default();
+        unsafe {
+            recazl_c(
+                rect.as_mut_ptr(),
+                azccw as SpiceBoolean,
+                elplsz as SpiceBoolean,
+                &mut az_el.range,
+                &mut az_el.az,
+                &mut az_el.el,
+            )
+        };
+        az_el
+    }
+
+    /// See [azlrec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html)
+    pub fn azel_to_rect(&self, azel: AzEl, azccw: bool, elplsz: bool) -> Rectangular {
+        let mut rect = [0.0f64; 3];
+        unsafe {
+            azlrec_c(
+                azel.range,
+                azel.az,
+                azel.el,
+                azccw as SpiceBoolean,
+                elplsz as SpiceBoolean,
+                rect.as_mut_ptr(),
+            )
+        };
+        rect.into()
+    }
+
+    /// See [recrad_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html).
+    pub fn rect_to_radec(&self, rect: Rectangular) -> RaDec {
+        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut ra_dec = RaDec::default();
+        unsafe {
+            recrad_c(
+                rect.as_mut_ptr(),
+                &mut ra_dec.range,
+                &mut ra_dec.ra,
+                &mut ra_dec.dec,
+            )
+        };
+        ra_dec
+    }
+
     /// See [reclat_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reclat_c.html).
-    fn from(mut rect: Rectangular) -> Self {
-        with_spice_lock_or_panic(|| {
-            let mut lat = Latitudinal::default();
-            unsafe {
-                reclat_c(
-                    &mut rect.x as *mut SpiceDouble,
-                    &mut lat.radius,
-                    &mut lat.longitude,
-                    &mut lat.latitude,
-                )
-            };
-            lat
-        })
+    pub fn rect_to_latitudinal(&self, rect: Rectangular) -> Latitudinal {
+        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut lat = Latitudinal::default();
+        unsafe {
+            reclat_c(
+                rect.as_mut_ptr(),
+                &mut lat.radius,
+                &mut lat.longitude,
+                &mut lat.latitude,
+            )
+        };
+        lat
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::CSpice;
+
+    #[test]
+    fn rectangular_to_angular_coordinates() {
+        let spice = CSpice::acquire();
+        let rect = Rectangular::from([0.0, -1.0, 1.0]);
+        let radec = spice.coordinates().rect_to_radec(rect);
+        let lat = spice.coordinates().rect_to_latitudinal(rect);
+        assert!((radec.range - 2.0_f64.sqrt()).abs() < EPSILON);
+        assert!((radec.ra - 270.0_f64.to_radians()).abs() < EPSILON);
+        assert!((radec.dec - 45.0_f64.to_radians()).abs() < EPSILON);
+        assert!((lat.radius - radec.range).abs() < EPSILON);
+        assert!((lat.longitude - (-90.0_f64).to_radians()).abs() < EPSILON);
+        assert!((lat.latitude - radec.dec).abs() < EPSILON);
+    }
 
     const EPSILON: f64 = 1e-3;
 
@@ -200,17 +207,18 @@ mod tests {
     }
 
     fn azel_rect_conversion(test_data: &[[f64; 6]; 11], azccw: bool, elplsz: bool) {
+        let spice = CSpice::acquire();
         for test in test_data.iter() {
             let azel = AzEl {
                 range: test[3],
                 az: test[4].to_radians(),
                 el: test[5].to_radians(),
             };
-            let rect = Rectangular::from_azel(azel, azccw, elplsz);
+            let rect = spice.coordinates().azel_to_rect(azel, azccw, elplsz);
             assert!((rect.x - test[0]).abs() < EPSILON);
             assert!((rect.y - test[1]).abs() < EPSILON);
             assert!((rect.z - test[2]).abs() < EPSILON);
-            let azel_ = AzEl::from_rect(rect, azccw, elplsz);
+            let azel_ = spice.coordinates().rect_to_azel(rect, azccw, elplsz);
             assert!((azel_.range - test[3]).abs() < EPSILON);
             assert!((azel_.az - test[4].to_radians()).abs() < EPSILON);
             assert!((azel_.el - test[5].to_radians()).abs() < EPSILON);

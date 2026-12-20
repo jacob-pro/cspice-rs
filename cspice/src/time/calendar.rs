@@ -1,7 +1,16 @@
 //! The calendars supported by SPICE.
 
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for super::Mixed {}
+    impl Sealed for super::Gregorian {}
+    impl Sealed for super::Julian {}
+}
+
+/// A built-in SPICE calendar. This trait is sealed.
+///
 /// See [Calendars in timout_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html).
-pub trait Calendar {
+pub trait Calendar: sealed::Sealed {
     fn short_name() -> &'static str;
     fn name() -> &'static str;
 }

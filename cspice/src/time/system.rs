@@ -1,8 +1,15 @@
 //! The time systems supported by SPICE.
 use std::borrow::Cow;
 
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for super::Tdt {}
+    impl Sealed for super::Tdb {}
+    impl Sealed for super::Utc {}
+}
+
 /// See [SPICE Time Subsystem](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/time.html).
-pub trait System: Default {
+pub trait System: Default + sealed::Sealed {
     fn system_name() -> &'static str;
     fn meta_marker(&self) -> Cow<'static, str>;
 }
@@ -17,11 +24,21 @@ pub struct Tdt;
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub struct Tdb;
 
-/// Coordinated Universal Time (UTC).
+/// An offset that cannot be represented by a CSPICE UTC time marker.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum UtcError {
+    #[error("CSPICE UTC offsets must be between -12:59 and +12:59")]
+    OutOfRange,
+    #[error("UTC offset minutes must be between 0 and 59")]
+    InvalidMinutes,
+}
+
+/// Coordinated Universal Time with a fixed offset from −12:59 through +12:59.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub struct Utc {
-    pub zone_hours: i8,
-    pub zone_minutes: u8,
+    negative: bool,
+    hours: u8,
+    minutes: u8,
 }
 
 impl System for Tdt {
@@ -50,69 +67,72 @@ impl System for Utc {
     }
 
     fn meta_marker(&self) -> Cow<'static, str> {
-        format!("UTC{:+}:{}", self.zone_hours, self.zone_minutes).into()
+        let sign = if self.negative { '-' } else { '+' };
+        format!("UTC{sign}{}:{}", self.hours, self.minutes).into()
     }
 }
 
 impl Utc {
-    #[inline]
-    pub fn new(zone_hours: i8, zone_minutes: u8) -> Self {
-        Self {
-            zone_hours,
-            zone_minutes,
-        }
+    /// Construct a UTC+hours:minutes offset.
+    pub fn positive(hours: u8, minutes: u8) -> Result<Self, UtcError> {
+        Self::from_parts(false, hours, minutes)
     }
 
-    #[inline]
-    pub fn to_zone_seconds(&self) -> i32 {
-        let hour_component = self.zone_hours.abs() as i32 * 60 * 60;
-        let minute_component = self.zone_minutes as i32 * 60;
-        let sum = hour_component + minute_component;
-        if self.zone_hours.is_negative() {
-            return -sum;
-        }
-        sum
+    /// Construct a UTC-hours:minutes offset
+    pub fn negative(hours: u8, minutes: u8) -> Result<Self, UtcError> {
+        Self::from_parts(true, hours, minutes)
     }
 
-    /// This will round to the nearest minute.
-    #[inline]
-    pub fn from_zone_seconds(seconds: i32) -> Self {
-        let abs = seconds.abs();
-        let hours = abs / 3600;
-        let minutes = ((abs % 3600) as f32 / 60.0).round();
-        let hours = if seconds.is_negative() { -hours } else { hours };
-        Self {
-            zone_hours: hours as i8,
-            zone_minutes: minutes as u8,
+    fn from_parts(negative: bool, hours: u8, minutes: u8) -> Result<Self, UtcError> {
+        if hours > 12 {
+            return Err(UtcError::OutOfRange);
         }
+        if minutes >= 60 {
+            return Err(UtcError::InvalidMinutes);
+        }
+        Ok(Self {
+            negative,
+            hours,
+            minutes,
+        })
+    }
+
+    pub fn is_negative(&self) -> bool {
+        self.negative
+    }
+
+    /// Unsigned hour component of the offset.
+    pub fn zone_hours(&self) -> u8 {
+        self.hours
+    }
+
+    /// Unsigned minute component of the offset.
+    pub fn zone_minutes(&self) -> u8 {
+        self.minutes
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::time::system::Utc;
+    use super::*;
 
     #[test]
-    fn test_utc_from_seconds() {
-        let utc = Utc::from_zone_seconds(9000);
-        assert_eq!(utc, Utc::new(2, 30));
-
-        let utc = Utc::from_zone_seconds(-9000);
-        assert_eq!(utc, Utc::new(-2, 30));
-
-        let utc = Utc::from_zone_seconds(-9001);
-        assert_eq!(utc, Utc::new(-2, 30));
-
-        let utc = Utc::from_zone_seconds(-9050);
-        assert_eq!(utc, Utc::new(-2, 31));
+    fn utc_offset_boundaries() {
+        for constructor in [Utc::positive, Utc::negative] {
+            let utc = constructor(12, 59).unwrap();
+            assert_eq!(utc.zone_hours(), 12);
+            assert_eq!(utc.zone_minutes(), 59);
+            assert_eq!(constructor(13, 0), Err(UtcError::OutOfRange));
+            assert_eq!(constructor(0, 60), Err(UtcError::InvalidMinutes));
+        }
     }
 
     #[test]
-    fn test_utc_to_seconds() {
-        let utc = Utc::new(2, 30);
-        assert_eq!(utc.to_zone_seconds(), 9000);
-
-        let utc = Utc::new(-2, 30);
-        assert_eq!(utc.to_zone_seconds(), -9000);
+    fn utc_preserves_offset_sign() {
+        let negative = Utc::negative(0, 30).unwrap();
+        assert!(negative.is_negative());
+        assert_eq!(negative.meta_marker(), "UTC-0:30");
+        assert_eq!(Utc::positive(0, 30).unwrap().meta_marker(), "UTC+0:30");
+        assert_eq!(Utc::positive(0, 0), Ok(Utc::default()));
     }
 }
