@@ -14,7 +14,7 @@ pub use julian_date::JulianDate;
 
 use crate::common::SET;
 use crate::error::{get_last_error, Error};
-use crate::string::{static_spice_str, SpiceString, StaticSpiceStr, StringParam};
+use crate::string::{static_spice_str, SpiceStr, SpiceString, StaticSpiceStr, StringParam};
 use calendar::Calendar;
 use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceDouble, SpiceInt};
 use derive_more::{From, Into};
@@ -62,7 +62,7 @@ impl TimeOps {
             );
         };
         get_last_error()?;
-        Ok(SpiceString::from_buffer(buffer).to_string())
+        Ok(SpiceStr::from_buffer(&buffer).to_string())
     }
 
     /// Convert a time string to Ephemeris Time (TDB)
