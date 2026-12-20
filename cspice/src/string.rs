@@ -9,8 +9,7 @@ use std::ops::Deref;
 ///
 /// A SpiceString can be created from a Rust &str type using [SpiceString::from].
 ///
-/// An existing dynamically sized buffer can be converted in-place into a SpiceString using
-/// [SpiceString::from_buffer].
+/// [SpiceString::from_buffer] takes ownership of an existing buffer.
 #[derive(Clone, Eq, PartialEq, Hash)]
 pub struct SpiceString(pub CString);
 
@@ -26,8 +25,12 @@ impl Display for SpiceString {
     }
 }
 
-/// A SpiceString can be created from a Rust string.
 impl<T: AsRef<str>> From<T> for SpiceString {
+    /// A SpiceString can be created from a Rust string.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the Rust string contains a NUL byte (`\0`)
     #[inline]
     fn from(s: T) -> Self {
         Self(CString::new(s.as_ref()).unwrap())
@@ -46,30 +49,6 @@ impl SpiceString {
         self.0.as_ptr() as *mut SpiceChar
     }
 
-    /// Convert a buffer of SpiceChar into a SpiceString.
-    ///
-    /// This will panic if the buffer is not nul terminated.
-    #[inline]
-    pub fn from_buffer(mut s: Vec<SpiceChar>) -> Self {
-        // Truncate from nul terminator
-        let nul_pos = s
-            .iter()
-            .position(|&x| x == 0)
-            .expect("missing nul terminator");
-        s.resize(nul_pos, 0);
-
-        // Convert from Vec<i8> to Vec<u8>
-        // https://doc.rust-lang.org/src/alloc/vec/mod.rs.html#725
-        // https://stackoverflow.com/a/59707887/7547647
-        let mut s = std::mem::ManuallyDrop::new(s);
-        let (ptr, len, cap) = (s.as_mut_ptr(), s.len(), s.capacity());
-
-        unsafe {
-            let s = Vec::from_raw_parts(ptr as *mut u8, len, cap);
-            Self(CString::from_vec_unchecked(s))
-        }
-    }
-
     #[inline]
     pub fn as_str(&self) -> Cow<'_, str> {
         self.0.to_string_lossy()
@@ -82,7 +61,7 @@ impl SpiceString {
 #[derive(Clone, Eq, PartialEq, Hash)]
 pub struct SpiceStr<'a>(pub &'a CStr);
 
-impl SpiceStr<'_> {
+impl<'a> SpiceStr<'a> {
     /// Get a SpiceStr (CStr) from a buffer. Intended for reading a buffer containing a string
     /// output from SPICE.
     ///
@@ -90,18 +69,10 @@ impl SpiceStr<'_> {
     ///
     /// Panics if the buffer is not nul terminated.
     #[inline]
-    pub fn from_buffer(buffer: &[SpiceChar]) -> Self {
-        // https://doc.rust-lang.org/src/std/ffi/c_str.rs.html#1295-1306
-        let nul_pos = buffer
-            .iter()
-            .position(|&x| x == 0)
-            .expect("missing nul terminator");
-        let subslice = &buffer[..nul_pos + 1];
-        unsafe {
-            let u8slice =
-                std::slice::from_raw_parts(subslice.as_ptr() as *const u8, subslice.len());
-            Self(CStr::from_bytes_with_nul_unchecked(u8slice))
-        }
+    pub fn from_buffer(buffer: &'a [SpiceChar]) -> Self {
+        let u8slice =
+            unsafe { std::slice::from_raw_parts(buffer.as_ptr() as *const u8, buffer.len()) };
+        Self(CStr::from_bytes_until_nul(u8slice).expect("missing nul terminator"))
     }
 
     #[inline]
@@ -150,6 +121,9 @@ pub enum StringParam<'a> {
 }
 
 impl<S: AsRef<str>> From<S> for StringParam<'_> {
+    /// # Panics
+    ///
+    /// Panics if the Rust string contains a NUL byte (`\0`), even at the end.
     fn from(s: S) -> Self {
         StringParam::Owned(SpiceString::from(s))
     }
@@ -175,27 +149,5 @@ impl Deref for StringParam<'_> {
             StringParam::Ref(r) => r,
             StringParam::Owned(o) => o,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_from_buffer() {
-        let buffer = vec!['a' as SpiceChar, 'b' as SpiceChar, 0, 0, 0];
-        let spice_str = SpiceString::from_buffer(buffer);
-        assert_eq!(spice_str.as_str(), "ab");
-    }
-
-    #[test]
-    fn test_from_bad_buffer() {
-        std::panic::catch_unwind(|| {
-            let buffer = vec!['a' as SpiceChar, 'b' as SpiceChar];
-            SpiceString::from_buffer(buffer);
-        })
-        .err()
-        .expect("Expected to panic");
     }
 }
