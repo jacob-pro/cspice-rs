@@ -9,3 +9,7 @@ test:
 format:
 	cargo fmt
 	cargo-sort --workspace
+
+.PHONY: docs
+docs:
+	cargo doc --all-features --open
