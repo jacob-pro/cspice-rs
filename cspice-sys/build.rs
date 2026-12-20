@@ -98,11 +98,22 @@ fn download_cspice(out_dir: &Path) {
 
     let download_target = out_dir.join(format!("cspice.{}", extension));
 
-    let body = reqwest::blocking::get(url)
+    let timeout = Some(std::time::Duration::from_secs(30));
+    let mut body = ureq::get(&url)
+        .config()
+        .timeout_connect(timeout)
+        .timeout_per_read(timeout)
+        .timeout_per_write(timeout)
+        .build()
+        .call()
         .expect("Failed to download CSPICE")
-        .bytes()
-        .unwrap();
-    std::fs::write(download_target, body).expect("Failed to write archive file");
+        .into_body()
+        .into_reader();
+    std::io::copy(
+        &mut body,
+        &mut fs::File::create(download_target).expect("Failed to create archive file"),
+    )
+    .expect("Failed to save CSPICE archive");
 
     // Extract package based on platform
     match (env::consts::OS, extension) {
