@@ -3,6 +3,7 @@
 ## 1.0.5
 
 - Remove broken system library folder lookup
+- `downloadcspice` uses ureq with separate connect/read/write timeouts
 
 ## 1.0.4
 
