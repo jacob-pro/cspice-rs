@@ -18,10 +18,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed={}", CSPICE_CLANG_TARGET);
     println!("cargo:rerun-if-env-changed={}", CSPICE_CLANG_ROOT);
 
-    let cspice_dir = env::var(CSPICE_DIR)
-        .ok()
-        .map(PathBuf::from)
-        .or_else(locate_cspice);
+    let cspice_dir = env::var(CSPICE_DIR).ok().map(PathBuf::from);
 
     #[cfg(feature = "downloadcspice")]
     let cspice_dir = cspice_dir.or_else(|| {
@@ -32,8 +29,7 @@ fn main() {
         Some(downloaded)
     });
 
-    let cspice_dir =
-		cspice_dir.expect("Cannot build: CSPICE_DIR environment variable was not provided, no CSPICE install was found, and feature \"downloadcspice\" is disabled.");
+    let cspice_dir = cspice_dir.expect("Set CSPICE_DIR or enable the \"downloadcspice\" feature.");
 
     if !cspice_dir.is_dir() {
         panic!(
@@ -73,16 +69,6 @@ fn main() {
         cspice_dir.join("lib").display()
     );
     println!("cargo:rustc-link-lib=static=cspice");
-}
-
-// Check for CSPICE installation in system library folders
-fn locate_cspice() -> Option<PathBuf> {
-    match env::consts::OS {
-        "linux" | "macos" if Path::new("/usr/lib/libcspice.a").exists() => {
-            Some(PathBuf::from("/usr"))
-        }
-        _ => None,
-    }
 }
 
 // Fetch CSPICE source from NAIF servers and extract to `<out_dir>/cspice`

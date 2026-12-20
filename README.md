@@ -22,7 +22,7 @@ CSPICE C API as `unsafe` functions.
 ## Building
 
 `cspice-sys` links against the CSPICE C library, which is **not bundled** with this repository.
-There are three ways to provide it:
+There are two ways to provide it:
 
 1. **Download during build** (easiest): enable the `downloadcspice` feature of `cspice`, which
    fetches a prebuilt package from
@@ -31,8 +31,6 @@ There are three ways to provide it:
 2. **Environment variable**: set `CSPICE_DIR` to the path of an unpacked
    [CSPICE toolkit](https://naif.jpl.nasa.gov/naif/toolkit.html) containing `include/SpiceUsr.h`
    and `lib/libcspice.a`.
-3. **System installation**: if `/usr/lib/libcspice.a` exists on Linux or macOS it is used
-   automatically.
 
 Bindings are generated at build time, so [libclang](https://clang.llvm.org/) must be available.
 For cross-compilation the bindgen target and sysroot can be overridden with the `CSPICE_CLANG_TARGET`
