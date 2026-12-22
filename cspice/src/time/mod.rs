@@ -84,13 +84,12 @@ impl TimeOps {
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
     #[inline]
     pub fn set_default_calendar<C: Calendar>(&self) {
-        let name = C::name().into_spice_str();
         unsafe {
             timdef_c(
                 SET.as_ptr().cast_mut(),
                 CALENDAR.as_ptr().cast_mut(),
                 0,
-                name.as_ptr().cast_mut(),
+                C::name().as_ptr().cast_mut(),
             );
         };
         get_last_error().unwrap();
