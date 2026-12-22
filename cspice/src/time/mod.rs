@@ -42,18 +42,12 @@ pub struct TimeOps(pub(crate) PhantomData<*mut ()>);
 impl TimeOps {
     /// Convert Ephemeris Time to a different time format.
     ///
-    /// `out_length` must be large enough to store the output string or otherwise this function
-    /// will return Err.
-    ///
     /// See [timout_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html).
     #[inline]
-    pub fn time_out(
-        &self,
-        et: Et,
-        picture: impl TryIntoSpiceStr,
-        out_length: usize,
-    ) -> Result<String, Error> {
-        let mut buffer = vec![0; out_length];
+    pub fn time_out(&self, et: Et, picture: impl TryIntoSpiceStr) -> Result<String, Error> {
+        // CSPICE N0067 limits the format picture to 255 bytes and formatted output to 256 bytes.
+        // Allow one extra byte for the NUL terminator in addition to the 256 output bytes.
+        let mut buffer = [0; 257];
         unsafe {
             timout_c(
                 et.0,

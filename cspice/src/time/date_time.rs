@@ -77,7 +77,7 @@ impl TimeOps {
             system.meta_marker(),
             C::short_name()
         );
-        let output = self.time_out(et, picture, 100)?;
+        let output = self.time_out(et, picture)?;
         Ok(DateTime::from_time_output(&output, system)
             .expect("TIMOUT should return the requested calendar date and time fields"))
     }
