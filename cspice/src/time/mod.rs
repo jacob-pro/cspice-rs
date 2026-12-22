@@ -14,7 +14,7 @@ pub use julian_date::JulianDate;
 
 use crate::common::SET;
 use crate::error::{get_last_error, Error};
-use crate::string::{IntoSpiceStr, SpiceStr, SpiceString};
+use crate::string::{c_str_from_buffer, IntoSpiceStr};
 use calendar::Calendar;
 use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceDouble, SpiceInt};
 use derive_more::{From, Into};
@@ -57,13 +57,13 @@ impl TimeOps {
         unsafe {
             timout_c(
                 et.0,
-                picture.into_spice_str().as_mut_ptr(),
+                picture.into_spice_str().as_ptr().cast_mut(),
                 buffer.len() as SpiceInt,
                 buffer.as_mut_ptr(),
             );
         };
         get_last_error()?;
-        Ok(SpiceStr::from_buffer(&buffer).to_string())
+        Ok(c_str_from_buffer(&buffer).to_string_lossy().into_owned())
     }
 
     /// Convert a time string to Ephemeris Time (TDB)
@@ -73,7 +73,7 @@ impl TimeOps {
     pub fn string_to_et(&self, string: impl IntoSpiceStr) -> Result<Et, Error> {
         let mut output = 0f64;
         unsafe {
-            str2et_c(string.into_spice_str().as_mut_ptr(), &mut output);
+            str2et_c(string.into_spice_str().as_ptr().cast_mut(), &mut output);
         };
         get_last_error()?;
         Ok(Et(output))
@@ -84,13 +84,13 @@ impl TimeOps {
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
     #[inline]
     pub fn set_default_calendar<C: Calendar>(&self) {
-        let name = SpiceString::from(C::name());
+        let name = C::name().into_spice_str();
         unsafe {
             timdef_c(
                 SET.as_ptr().cast_mut(),
                 CALENDAR.as_ptr().cast_mut(),
                 0,
-                name.as_mut_ptr(),
+                name.as_ptr().cast_mut(),
             );
         };
         get_last_error().unwrap();

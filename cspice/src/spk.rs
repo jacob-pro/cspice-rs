@@ -46,11 +46,11 @@ impl SpkOps {
         let mut light_time = 0.0;
         unsafe {
             spkpos_c(
-                target.into_spice_str().as_mut_ptr(),
+                target.into_spice_str().as_ptr().cast_mut(),
                 et.0,
-                reference_frame.into_spice_str().as_mut_ptr(),
+                reference_frame.into_spice_str().as_ptr().cast_mut(),
                 aberration_correction.as_spice_char(),
-                observing_body.into_spice_str().as_mut_ptr(),
+                observing_body.into_spice_str().as_ptr().cast_mut(),
                 position.as_mut_ptr(),
                 &mut light_time,
             )
@@ -78,7 +78,7 @@ impl SpkOps {
             spkez_c(
                 target,
                 et.0,
-                reference_frame.into_spice_str().as_mut_ptr(),
+                reference_frame.into_spice_str().as_ptr().cast_mut(),
                 aberration_correction.as_spice_char(),
                 observing_body,
                 pos_vel.as_mut_ptr(),
@@ -108,7 +108,7 @@ impl SpkOps {
             spkezp_c(
                 target,
                 et.0,
-                reference_frame.into_spice_str().as_mut_ptr(),
+                reference_frame.into_spice_str().as_ptr().cast_mut(),
                 aberration_correction.as_spice_char(),
                 observing_body,
                 position.as_mut_ptr(),
@@ -136,11 +136,11 @@ impl SpkOps {
         let mut light_time = 0.0;
         unsafe {
             spkezr_c(
-                target.into_spice_str().as_mut_ptr(),
+                target.into_spice_str().as_ptr().cast_mut(),
                 et.0,
-                reference_frame.into_spice_str().as_mut_ptr(),
+                reference_frame.into_spice_str().as_ptr().cast_mut(),
                 aberration_correction.as_spice_char(),
-                observing_body.into_spice_str().as_mut_ptr(),
+                observing_body.into_spice_str().as_ptr().cast_mut(),
                 pos_vel.as_mut_ptr(),
                 &mut light_time,
             )

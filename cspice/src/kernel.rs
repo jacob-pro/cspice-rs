@@ -1,8 +1,9 @@
 //! Functions for managing SPICE kernels.
 use crate::error::get_last_error;
-use crate::string::{IntoSpiceStr, SpiceStr, SpiceString};
+use crate::string::{c_str_from_buffer, IntoSpiceStr};
 use crate::Error;
 use cspice_sys::{furnsh_c, kclear_c, kdata_c, kinfo_c, ktotal_c, unload_c, SpiceChar};
+use std::ffi::CString;
 use std::marker::PhantomData;
 
 /// Kernel management operations available through [`crate::CSpice::kernels`].
@@ -14,7 +15,7 @@ impl KernelOps {
     /// See [furnsh_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/furnsh_c.html).
     pub fn furnish(&self, file: impl IntoSpiceStr) -> Result<(), Error> {
         unsafe {
-            furnsh_c(file.into_spice_str().as_mut_ptr());
+            furnsh_c(file.into_spice_str().as_ptr().cast_mut());
         };
         get_last_error()
     }
@@ -24,7 +25,7 @@ impl KernelOps {
     /// See [unload_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unload_c.html).
     pub fn unload(&self, file: impl IntoSpiceStr) -> Result<(), Error> {
         unsafe {
-            unload_c(file.into_spice_str().as_mut_ptr());
+            unload_c(file.into_spice_str().as_ptr().cast_mut());
         };
         get_last_error()
     }
@@ -43,7 +44,7 @@ impl KernelOps {
     /// See [ktotal_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ktotal_c.html).
     pub fn total(&self, kind: impl IntoSpiceStr) -> Result<usize, Error> {
         let mut total = 0;
-        unsafe { ktotal_c(kind.into_spice_str().as_mut_ptr(), &mut total) };
+        unsafe { ktotal_c(kind.into_spice_str().as_ptr().cast_mut(), &mut total) };
         get_last_error()?;
         Ok(total as usize)
     }
@@ -64,7 +65,7 @@ impl KernelOps {
             unsafe {
                 kdata_c(
                     index as i32,
-                    kind.as_mut_ptr(),
+                    kind.as_ptr().cast_mut(),
                     FILE_LEN as i32,
                     TYPE_LEN as i32,
                     FILE_LEN as i32,
@@ -77,7 +78,7 @@ impl KernelOps {
             }
             get_last_error()?;
             kernels.push(KernelInfo::from_parts(
-                SpiceString::from_buffer(&file),
+                c_str_from_buffer(&file).to_owned(),
                 &ty,
                 &source,
                 handle,
@@ -97,7 +98,7 @@ impl KernelOps {
         let mut found = 0;
         unsafe {
             kinfo_c(
-                file.as_mut_ptr(),
+                file.as_ptr().cast_mut(),
                 TYPE_LEN as i32,
                 FILE_LEN as i32,
                 ty.as_mut_ptr(),
@@ -119,21 +120,21 @@ const TYPE_LEN: usize = 9;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KernelInfo {
     /// Filename used to load the kernel.
-    pub file: SpiceString,
+    pub file: CString,
     /// CSPICE kernel type, e.g. `"TEXT"`, `"META"` or `"SPK"`.
-    pub kind: String,
+    pub kind: CString,
     /// Meta-kernel that loaded this file, or `None` for a direct load.
-    pub source: Option<SpiceString>,
+    pub source: Option<CString>,
     /// Binary file handle at query time. Unloading the kernel may invalidate it.
     pub handle: Option<i32>,
 }
 
 impl KernelInfo {
-    fn from_parts(file: SpiceString, ty: &[SpiceChar], source: &[SpiceChar], handle: i32) -> Self {
+    fn from_parts(file: CString, ty: &[SpiceChar], source: &[SpiceChar], handle: i32) -> Self {
         Self {
             file,
-            kind: SpiceStr::from_buffer(ty).to_string(),
-            source: (source[0] != 0).then(|| SpiceString::from_buffer(source)),
+            kind: c_str_from_buffer(ty).to_owned(),
+            source: (source[0] != 0).then(|| c_str_from_buffer(source).to_owned()),
             handle: (handle != 0).then_some(handle),
         }
     }

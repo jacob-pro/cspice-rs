@@ -80,14 +80,14 @@ impl GfOps {
     ) -> Result<(), Error> {
         unsafe {
             gfsep_c(
-                body1.into_spice_str().as_mut_ptr(),
+                body1.into_spice_str().as_ptr().cast_mut(),
                 shape1.as_spice_char(),
-                frame1.into_spice_str().as_mut_ptr(),
-                body2.into_spice_str().as_mut_ptr(),
+                frame1.into_spice_str().as_ptr().cast_mut(),
+                body2.into_spice_str().as_ptr().cast_mut(),
                 shape2.as_spice_char(),
-                frame2.into_spice_str().as_mut_ptr(),
+                frame2.into_spice_str().as_ptr().cast_mut(),
                 aberration_correction.as_spice_char(),
-                observing_body.into_spice_str().as_mut_ptr(),
+                observing_body.into_spice_str().as_ptr().cast_mut(),
                 relational_operator.as_spice_char(),
                 refval,
                 adjust,

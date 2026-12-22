@@ -1,6 +1,6 @@
 //! Functions relating to error handling.
 use crate::common::SET;
-use crate::string::{SpiceStr, SpiceString};
+use crate::string::c_str_from_buffer;
 use cspice_sys::{
     erract_c, errdev_c, failed_c, getmsg_c, qcktrc_c, reset_c, SpiceInt, SPICE_ERROR_LMSGLN,
     SPICE_ERROR_SMSGLN, SPICE_ERROR_TRCLEN, SPICE_ERROR_XMSGLN,
@@ -28,24 +28,21 @@ pub(crate) fn get_last_error() -> Result<(), Error> {
         }
 
         // Gather error info
-        let option = SpiceString::from("SHORT");
         let mut short_message = [0; SPICE_ERROR_SMSGLN as usize];
         getmsg_c(
-            option.as_mut_ptr(),
+            c"SHORT".as_ptr().cast_mut(),
             short_message.len() as SpiceInt,
             short_message.as_mut_ptr(),
         );
-        let option = SpiceString::from("EXPLAIN");
         let mut explanation = [0; SPICE_ERROR_XMSGLN as usize];
         getmsg_c(
-            option.as_mut_ptr(),
+            c"EXPLAIN".as_ptr().cast_mut(),
             explanation.len() as SpiceInt,
             explanation.as_mut_ptr(),
         );
-        let option = SpiceString::from("LONG");
         let mut long_message = [0; SPICE_ERROR_LMSGLN as usize];
         getmsg_c(
-            option.as_mut_ptr(),
+            c"LONG".as_ptr().cast_mut(),
             long_message.len() as SpiceInt,
             long_message.as_mut_ptr(),
         );
@@ -56,10 +53,16 @@ pub(crate) fn get_last_error() -> Result<(), Error> {
         reset_c();
 
         Err(Error {
-            short_message: SpiceStr::from_buffer(&short_message).to_string(),
-            explanation: SpiceStr::from_buffer(&explanation).to_string(),
-            long_message: SpiceStr::from_buffer(&long_message).to_string(),
-            traceback: SpiceStr::from_buffer(&traceback).to_string(),
+            short_message: c_str_from_buffer(&short_message)
+                .to_string_lossy()
+                .into_owned(),
+            explanation: c_str_from_buffer(&explanation)
+                .to_string_lossy()
+                .into_owned(),
+            long_message: c_str_from_buffer(&long_message)
+                .to_string_lossy()
+                .into_owned(),
+            traceback: c_str_from_buffer(&traceback).to_string_lossy().into_owned(),
         })
     }
 }
@@ -97,8 +100,8 @@ mod tests {
             );
         }
         get_last_error()?;
-        assert_eq!(SpiceStr::from_buffer(&action).to_string_lossy(), "RETURN");
-        assert_eq!(SpiceStr::from_buffer(&device).to_string_lossy(), "NULL");
+        assert_eq!(c_str_from_buffer(&action).to_string_lossy(), "RETURN");
+        assert_eq!(c_str_from_buffer(&device).to_string_lossy(), "NULL");
         Ok(())
     }
 }

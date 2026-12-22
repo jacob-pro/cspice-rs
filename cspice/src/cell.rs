@@ -166,7 +166,12 @@ impl CellOps {
         cell: &mut Cell<SpiceChar>,
         item: impl IntoSpiceStr,
     ) -> Result<(), Error> {
-        unsafe { appndc_c(item.into_spice_str().as_mut_ptr(), cell.as_mut_cell()) };
+        unsafe {
+            appndc_c(
+                item.into_spice_str().as_ptr().cast_mut(),
+                cell.as_mut_cell(),
+            )
+        };
         get_last_error()
     }
 }
