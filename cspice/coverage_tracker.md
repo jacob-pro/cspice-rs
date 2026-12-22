@@ -23,9 +23,9 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`spkcpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcpt_c.html) | Unimplemented |
 | [`spkcvo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcvo_c.html) | Unimplemented |
 | [`spkcvt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcvt_c.html) | Unimplemented |
-| [`spkez_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkez_c.html) | Implemented — [`SpkOps::easy_reader`](src/spk.rs#L72) |
-| [`spkezp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezp_c.html) | Implemented — [`SpkOps::easy_position`](src/spk.rs#L105) |
-| [`spkezr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezr_c.html) | Implemented — [`SpkOps::easier_reader`](src/spk.rs#L138) |
+| [`spkez_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkez_c.html) | Implemented — [`SpkOps::easy_reader`](src/spk.rs#L67) |
+| [`spkezp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezp_c.html) | Implemented — [`SpkOps::easy_position`](src/spk.rs#L97) |
+| [`spkezr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezr_c.html) | Implemented — [`SpkOps::easier_reader`](src/spk.rs#L127) |
 | [`spkgeo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgeo_c.html) | Unimplemented |
 | [`spkgps_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgps_c.html) | Unimplemented |
 | [`spklef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spklef_c.html) | Unimplemented |
@@ -192,12 +192,12 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`furnsh_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/furnsh_c.html) | Implemented — [`KernelOps::furnish`](src/kernel.rs#L15) |
-| [`kclear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kclear_c.html) | Implemented — [`KernelOps::clear`](src/kernel.rs#L35) |
-| [`kdata_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kdata_c.html) | Implemented — [`KernelOps::loaded`](src/kernel.rs#L54) |
-| [`kinfo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kinfo_c.html) | Implemented — [`KernelOps::info`](src/kernel.rs#L92) |
-| [`ktotal_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ktotal_c.html) | Implemented — [`KernelOps::total`](src/kernel.rs#L44) |
-| [`unload_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unload_c.html) | Implemented — [`KernelOps::unload`](src/kernel.rs#L25) |
+| [`furnsh_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/furnsh_c.html) | Implemented — [`KernelOps::furnish`](src/kernel.rs#L16) |
+| [`kclear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kclear_c.html) | Implemented — [`KernelOps::clear`](src/kernel.rs#L36) |
+| [`kdata_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kdata_c.html) | Implemented — [`KernelOps::loaded`](src/kernel.rs#L55) |
+| [`kinfo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kinfo_c.html) | Implemented — [`KernelOps::info`](src/kernel.rs#L93) |
+| [`ktotal_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ktotal_c.html) | Implemented — [`KernelOps::total`](src/kernel.rs#L45) |
+| [`unload_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unload_c.html) | Implemented — [`KernelOps::unload`](src/kernel.rs#L26) |
 
 ## Kernel pool
 
@@ -237,9 +237,9 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`j2000_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/j2000_c.html) | Unimplemented |
 | [`j2100_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/j2100_c.html) | Unimplemented |
 | [`jyear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/jyear_c.html) | Unimplemented |
-| [`str2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html) | Implemented — [`TimeOps::string_to_et`](src/time/mod.rs#L72) |
-| [`timdef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html) | Implemented — [`TimeOps::set_default_calendar`](src/time/mod.rs#L85) |
-| [`timout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html) | Implemented — [`TimeOps::time_out`](src/time/mod.rs#L49) |
+| [`str2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html) | Implemented — [`TimeOps::string_to_et`](src/time/mod.rs#L73) |
+| [`timdef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html) | Implemented — [`TimeOps::set_default_calendar`](src/time/mod.rs#L86) |
+| [`timout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html) | Implemented — [`TimeOps::time_out`](src/time/mod.rs#L50) |
 | [`tparch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparch_c.html) | Unimplemented |
 | [`tparse_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparse_c.html) | Unimplemented |
 | [`tpictr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tpictr_c.html) | Unimplemented |
@@ -353,7 +353,7 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`gfrepu_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepu_c.html) | Unimplemented |
 | [`gfrfov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrfov_c.html) | Unimplemented |
 | [`gfrr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrr_c.html) | Unimplemented |
-| [`gfsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html) | Implemented — [`GfOps::separation_search`](src/gf.rs#L62) |
+| [`gfsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html) | Implemented — [`GfOps::separation_search`](src/gf.rs#L61) |
 | [`gfsntc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsntc_c.html) | Unimplemented |
 | [`gfsstp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsstp_c.html) | Unimplemented |
 | [`gfstep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstep_c.html) | Unimplemented |
@@ -591,9 +591,9 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Implemented — [`CellOps::append_char`](src/cell.rs#L164) |
-| [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Implemented — [`CellOps::append_double`](src/cell.rs#L144) |
-| [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Implemented — [`CellOps::append_int`](src/cell.rs#L156) |
+| [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Implemented — [`CellOps::append_char`](src/cell.rs#L168) |
+| [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Implemented — [`CellOps::append_double`](src/cell.rs#L148) |
+| [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Implemented — [`CellOps::append_int`](src/cell.rs#L160) |
 | [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`CellOps::get_cardinality`](src/cell.rs#L127) |
 | [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`CellOps::copy`](src/cell.rs#L136) |
 | [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`CellOps::set_cardinality`](src/cell.rs#L106) |
@@ -609,18 +609,18 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`wncond_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncond_c.html) | Implemented — [`WindowOps::contract`](src/window.rs#L98) |
 | [`wndifd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wndifd_c.html) | Implemented — [`WindowOps::difference`](src/window.rs#L111) |
 | [`wnelmd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnelmd_c.html) | Implemented — [`WindowOps::contains_element`](src/window.rs#L130) |
-| [`wnexpd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnexpd_c.html) | Implemented — [`WindowOps::expand`](src/window.rs#L139) |
-| [`wnextd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html) | Implemented — [`WindowOps::extract`](src/window.rs#L152) |
-| [`wnfetd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html) | Implemented — [`WindowOps::interval`](src/window.rs#L160) |
-| [`wnfild_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html) | Implemented — [`WindowOps::fill`](src/window.rs#L176) |
-| [`wnfltd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html) | Implemented — [`WindowOps::filter`](src/window.rs#L184) |
-| [`wnincd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnincd_c.html) | Implemented — [`WindowOps::contains_interval`](src/window.rs#L194) |
-| [`wninsd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wninsd_c.html) | Implemented — [`WindowOps::insert_interval`](src/window.rs#L208) |
-| [`wnintd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnintd_c.html) | Implemented — [`WindowOps::intersect`](src/window.rs#L221) |
-| [`wnreld_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnreld_c.html) | Implemented — [`WindowOps::compare`](src/window.rs#L240) |
-| [`wnsumd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html) | Implemented — [`WindowOps::summarize`](src/window.rs#L260) |
-| [`wnunid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnunid_c.html) | Implemented — [`WindowOps::union`](src/window.rs#L286) |
-| [`wnvald_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html) | Implemented — [`WindowOps::validate`](src/window.rs#L305) |
+| [`wnexpd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnexpd_c.html) | Implemented — [`WindowOps::expand`](src/window.rs#L143) |
+| [`wnextd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html) | Implemented — [`WindowOps::extract`](src/window.rs#L156) |
+| [`wnfetd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html) | Implemented — [`WindowOps::interval`](src/window.rs#L164) |
+| [`wnfild_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html) | Implemented — [`WindowOps::fill`](src/window.rs#L180) |
+| [`wnfltd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html) | Implemented — [`WindowOps::filter`](src/window.rs#L188) |
+| [`wnincd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnincd_c.html) | Implemented — [`WindowOps::contains_interval`](src/window.rs#L202) |
+| [`wninsd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wninsd_c.html) | Implemented — [`WindowOps::insert_interval`](src/window.rs#L216) |
+| [`wnintd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnintd_c.html) | Implemented — [`WindowOps::intersect`](src/window.rs#L229) |
+| [`wnreld_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnreld_c.html) | Implemented — [`WindowOps::compare`](src/window.rs#L248) |
+| [`wnsumd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html) | Implemented — [`WindowOps::summarize`](src/window.rs#L268) |
+| [`wnunid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnunid_c.html) | Implemented — [`WindowOps::union`](src/window.rs#L294) |
+| [`wnvald_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html) | Implemented — [`WindowOps::validate`](src/window.rs#L313) |
 
 ## Arrays, sorting and searching
 
@@ -723,16 +723,16 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | --- | --- |
 | [`chkin_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/chkin_c.html) | Unimplemented |
 | [`chkout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/chkout_c.html) | Unimplemented |
-| [`erract_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/erract_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L68) |
+| [`erract_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/erract_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L92) |
 | [`errch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errch_c.html) | Unimplemented |
-| [`errdev_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdev_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L68) |
+| [`errdev_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdev_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L92) |
 | [`errdp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdp_c.html) | Unimplemented |
 | [`errint_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errint_c.html) | Unimplemented |
 | [`errprt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errprt_c.html) | Unimplemented |
-| [`failed_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/failed_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L24) |
-| [`getmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/getmsg_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L24) |
-| [`qcktrc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/qcktrc_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L24) |
-| [`reset_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reset_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L24) |
+| [`failed_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/failed_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
+| [`getmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/getmsg_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
+| [`qcktrc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/qcktrc_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
+| [`reset_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reset_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
 | [`return_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/return_c.html) | Unimplemented |
 | [`setmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/setmsg_c.html) | Unimplemented |
 | [`sigerr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sigerr_c.html) | Unimplemented |
