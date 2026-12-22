@@ -143,49 +143,53 @@ macro_rules! static_spice_str {
 }
 pub(crate) use static_spice_str;
 
-/// Allows you to pass a Rust string that will automatically be converted into a nul terminated C
-/// string. Alternatively you can pass an existing &SpiceString as an argument so that the string
-/// does not need to be converted on each call.
-pub struct StringParam<'a>(Cow<'a, SpiceStr>);
-
-impl StringParam<'_> {
-    /// Returns the owned string, copying only if the argument was borrowed.
-    pub fn into_owned(self) -> SpiceString {
-        self.0.into_owned()
+impl From<&SpiceStr> for SpiceString {
+    fn from(s: &SpiceStr) -> Self {
+        s.to_owned()
     }
 }
 
-impl<S: AsRef<str>> From<S> for StringParam<'_> {
+/// Converts Rust strings to NUL-terminated strings and reuses existing SPICE strings.
+pub trait IntoSpiceStr {
+    /// Either an owned [SpiceString] or a borrowed [SpiceStr].
+    type Output: Deref<Target = SpiceStr> + Into<SpiceString>;
+
+    /// Converts the input without copying existing SPICE strings.
+    ///
     /// # Panics
     ///
-    /// Panics if the Rust string contains a NUL byte (`\0`), even at the end.
-    fn from(s: S) -> Self {
-        Self(Cow::Owned(SpiceString::from(s)))
+    /// Panics if a Rust string contains a NUL byte, even at the end.
+    fn into_spice_str(self) -> Self::Output;
+}
+
+impl<S: AsRef<str>> IntoSpiceStr for S {
+    type Output = SpiceString;
+
+    fn into_spice_str(self) -> Self::Output {
+        SpiceString::from(self)
     }
 }
 
-impl<'a> From<&'a SpiceStr> for StringParam<'a> {
-    fn from(s: &'a SpiceStr) -> Self {
-        Self(Cow::Borrowed(s))
+impl<'a> IntoSpiceStr for &'a SpiceStr {
+    type Output = &'a SpiceStr;
+
+    fn into_spice_str(self) -> Self::Output {
+        self
     }
 }
 
-impl<'a> From<&'a SpiceString> for StringParam<'a> {
-    fn from(s: &'a SpiceString) -> Self {
-        Self(Cow::Borrowed(s))
+impl<'a> IntoSpiceStr for &'a SpiceString {
+    type Output = &'a SpiceStr;
+
+    fn into_spice_str(self) -> Self::Output {
+        self
     }
 }
 
-impl From<SpiceString> for StringParam<'_> {
-    fn from(s: SpiceString) -> Self {
-        Self(Cow::Owned(s))
-    }
-}
+impl IntoSpiceStr for SpiceString {
+    type Output = SpiceString;
 
-impl Deref for StringParam<'_> {
-    type Target = SpiceStr;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
+    fn into_spice_str(self) -> Self::Output {
+        self
     }
 }

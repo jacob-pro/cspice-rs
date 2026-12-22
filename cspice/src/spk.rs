@@ -1,7 +1,7 @@
 //! Functions relating to the Spacecraft and Planet Ephemeris (SPK) subsystem of SPICE.
 use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
-use crate::string::StringParam;
+use crate::string::IntoSpiceStr;
 use crate::time::Et;
 use crate::vector::Vector3D;
 use crate::{AberrationCorrection, Error};
@@ -34,28 +34,23 @@ impl SpkOps {
     /// light time (planetary aberration) and stellar aberration.
     ///
     /// See [spkpos_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkpos_c.html).
-    pub fn position<'t, 'r, 'o, T, R, O>(
+    pub fn position(
         &self,
-        target: T,
+        target: impl IntoSpiceStr,
         et: Et,
-        reference_frame: R,
+        reference_frame: impl IntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: O,
-    ) -> Result<(Rectangular, SpiceDouble), Error>
-    where
-        T: Into<StringParam<'t>>,
-        R: Into<StringParam<'r>>,
-        O: Into<StringParam<'o>>,
-    {
+        observing_body: impl IntoSpiceStr,
+    ) -> Result<(Rectangular, SpiceDouble), Error> {
         let mut position = [0.0f64; 3];
         let mut light_time = 0.0;
         unsafe {
             spkpos_c(
-                target.into().as_mut_ptr(),
+                target.into_spice_str().as_mut_ptr(),
                 et.0,
-                reference_frame.into().as_mut_ptr(),
+                reference_frame.into_spice_str().as_mut_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into().as_mut_ptr(),
+                observing_body.into_spice_str().as_mut_ptr(),
                 position.as_mut_ptr(),
                 &mut light_time,
             )
@@ -69,24 +64,21 @@ impl SpkOps {
     /// time (planetary aberration) and stellar aberration.
     ///
     /// See [spkez_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkez_c.html).
-    pub fn easy_reader<'r, R>(
+    pub fn easy_reader(
         &self,
         target: SpiceInt,
         et: Et,
-        reference_frame: R,
+        reference_frame: impl IntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: SpiceInt,
-    ) -> Result<(State, SpiceDouble), Error>
-    where
-        R: Into<StringParam<'r>>,
-    {
+    ) -> Result<(State, SpiceDouble), Error> {
         let mut pos_vel: [SpiceDouble; 6] = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
             spkez_c(
                 target,
                 et.0,
-                reference_frame.into().as_mut_ptr(),
+                reference_frame.into_spice_str().as_mut_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body,
                 pos_vel.as_mut_ptr(),
@@ -102,24 +94,21 @@ impl SpkOps {
     /// and stellar aberration.
     ///
     /// See [spkezp_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezp_c.html).
-    pub fn easy_position<'r, R>(
+    pub fn easy_position(
         &self,
         target: SpiceInt,
         et: Et,
-        reference_frame: R,
+        reference_frame: impl IntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: SpiceInt,
-    ) -> Result<(Rectangular, SpiceDouble), Error>
-    where
-        R: Into<StringParam<'r>>,
-    {
+    ) -> Result<(Rectangular, SpiceDouble), Error> {
         let mut position = [0.0f64; 3];
         let mut light_time = 0.0;
         unsafe {
             spkezp_c(
                 target,
                 et.0,
-                reference_frame.into().as_mut_ptr(),
+                reference_frame.into_spice_str().as_mut_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body,
                 position.as_mut_ptr(),
@@ -135,28 +124,23 @@ impl SpkOps {
     /// time (planetary aberration) and stellar aberration.
     ///
     /// See [spkezr_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezr_c.html)
-    pub fn easier_reader<'t, 'r, 'o, T, R, O>(
+    pub fn easier_reader(
         &self,
-        target: T,
+        target: impl IntoSpiceStr,
         et: Et,
-        reference_frame: R,
+        reference_frame: impl IntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: O,
-    ) -> Result<(State, SpiceDouble), Error>
-    where
-        T: Into<StringParam<'t>>,
-        R: Into<StringParam<'r>>,
-        O: Into<StringParam<'o>>,
-    {
+        observing_body: impl IntoSpiceStr,
+    ) -> Result<(State, SpiceDouble), Error> {
         let mut pos_vel = [0.0f64; 6];
         let mut light_time = 0.0;
         unsafe {
             spkezr_c(
-                target.into().as_mut_ptr(),
+                target.into_spice_str().as_mut_ptr(),
                 et.0,
-                reference_frame.into().as_mut_ptr(),
+                reference_frame.into_spice_str().as_mut_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into().as_mut_ptr(),
+                observing_body.into_spice_str().as_mut_ptr(),
                 pos_vel.as_mut_ptr(),
                 &mut light_time,
             )

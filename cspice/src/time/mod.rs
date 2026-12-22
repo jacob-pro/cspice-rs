@@ -14,7 +14,7 @@ pub use julian_date::JulianDate;
 
 use crate::common::SET;
 use crate::error::{get_last_error, Error};
-use crate::string::{static_spice_str, SpiceStr, SpiceString, StaticSpiceStr, StringParam};
+use crate::string::{static_spice_str, IntoSpiceStr, SpiceStr, SpiceString, StaticSpiceStr};
 use calendar::Calendar;
 use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceDouble, SpiceInt};
 use derive_more::{From, Into};
@@ -46,17 +46,17 @@ impl TimeOps {
     ///
     /// See [timout_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html).
     #[inline]
-    pub fn time_out<'p, P: Into<StringParam<'p>>>(
+    pub fn time_out(
         &self,
         et: Et,
-        picture: P,
+        picture: impl IntoSpiceStr,
         out_length: usize,
     ) -> Result<String, Error> {
         let mut buffer = vec![0; out_length];
         unsafe {
             timout_c(
                 et.0,
-                picture.into().as_mut_ptr(),
+                picture.into_spice_str().as_mut_ptr(),
                 buffer.len() as SpiceInt,
                 buffer.as_mut_ptr(),
             );
@@ -69,10 +69,10 @@ impl TimeOps {
     ///
     /// See [str2et_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html)
     #[inline]
-    pub fn string_to_et<'p, P: Into<StringParam<'p>>>(&self, string: P) -> Result<Et, Error> {
+    pub fn string_to_et(&self, string: impl IntoSpiceStr) -> Result<Et, Error> {
         let mut output = 0f64;
         unsafe {
-            str2et_c(string.into().as_mut_ptr(), &mut output);
+            str2et_c(string.into_spice_str().as_mut_ptr(), &mut output);
         };
         get_last_error()?;
         Ok(Et(output))

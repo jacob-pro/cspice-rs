@@ -1,6 +1,6 @@
 //! Functions for working with SPICE Cells.
 use crate::error::get_last_error;
-use crate::string::StringParam;
+use crate::string::IntoSpiceStr;
 pub use crate::window::{Window, WindowSummary};
 use crate::Error;
 use cspice_sys::{
@@ -161,12 +161,12 @@ impl CellOps {
     /// Append an item to a character cell
     ///
     /// See [appndc_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html)
-    pub fn append_char<'s, S: Into<StringParam<'s>>>(
+    pub fn append_char(
         &self,
         cell: &mut Cell<SpiceChar>,
-        item: S,
+        item: impl IntoSpiceStr,
     ) -> Result<(), Error> {
-        unsafe { appndc_c(item.into().as_mut_ptr(), cell.as_mut_cell()) };
+        unsafe { appndc_c(item.into_spice_str().as_mut_ptr(), cell.as_mut_cell()) };
         get_last_error()
     }
 }

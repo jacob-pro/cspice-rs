@@ -31,8 +31,6 @@ This release includes a significant reworking of the API to support opt-out lock
   `chrono::DateTime<FixedOffset>` now use `TryFrom` and return `ChronoError` on failure.
 - Import `AberrationCorrection` from the crate root. 
   Use `window::Endpoint` in place of `cell::Side` and import `ComparisonOperator` from `window`.
-- Use `&'a SpiceStr` in place of `SpiceStr<'a>`, pass buffers by reference to
-  `SpiceString::from_buffer` and replace `StringParam` variants with `StringParam::from`.
 
 ### Added
 
@@ -40,7 +38,7 @@ This release includes a significant reworking of the API to support opt-out lock
   `CSpice::initialize()` once before using `CSpice::acquire_unchecked()` to
   acquire handles without locking.
 - Full coverage of Kernel management functions.
-- Functions accepting `StringParam` now accept `&SpiceStr` directly without copying.
+- Functions accepting `impl IntoSpiceStr` now accept `&SpiceStr` directly without copying.
 
 ### Fixes
 

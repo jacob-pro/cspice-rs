@@ -2,7 +2,7 @@
 
 use crate::error::get_last_error;
 use crate::string::StaticSpiceStr;
-use crate::string::{static_spice_str, StringParam};
+use crate::string::{static_spice_str, IntoSpiceStr};
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
 use cspice_sys::{gfsep_c, SpiceChar, SpiceDouble, SpiceInt};
@@ -59,16 +59,16 @@ impl GfOps {
     ///
     /// See [gfsep_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html)
     #[allow(clippy::too_many_arguments)]
-    pub fn separation_search<'b1, 'f1, 'b2, 'f2, 'o, B1, F1, B2, F2, O>(
+    pub fn separation_search(
         &self,
-        body1: B1,
+        body1: impl IntoSpiceStr,
         shape1: Shape,
-        frame1: F1,
-        body2: B2,
+        frame1: impl IntoSpiceStr,
+        body2: impl IntoSpiceStr,
         shape2: Shape,
-        frame2: F2,
+        frame2: impl IntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: O,
+        observing_body: impl IntoSpiceStr,
         relational_operator: RelationalOperator,
         refval: SpiceDouble,
         adjust: SpiceDouble,
@@ -76,24 +76,17 @@ impl GfOps {
         intervals: usize,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<(), Error>
-    where
-        B1: Into<StringParam<'b1>>,
-        F1: Into<StringParam<'f1>>,
-        B2: Into<StringParam<'b2>>,
-        F2: Into<StringParam<'f2>>,
-        O: Into<StringParam<'o>>,
-    {
+    ) -> Result<(), Error> {
         unsafe {
             gfsep_c(
-                body1.into().as_mut_ptr(),
+                body1.into_spice_str().as_mut_ptr(),
                 shape1.as_spice_char(),
-                frame1.into().as_mut_ptr(),
-                body2.into().as_mut_ptr(),
+                frame1.into_spice_str().as_mut_ptr(),
+                body2.into_spice_str().as_mut_ptr(),
                 shape2.as_spice_char(),
-                frame2.into().as_mut_ptr(),
+                frame2.into_spice_str().as_mut_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into().as_mut_ptr(),
+                observing_body.into_spice_str().as_mut_ptr(),
                 relational_operator.as_spice_char(),
                 refval,
                 adjust,
