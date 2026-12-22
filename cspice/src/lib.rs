@@ -146,7 +146,7 @@ impl<'t> CSpice<'t> {
         &self.gf_ops
     }
 
-    /// Operations for loading and unloading SPICE kernels.
+    /// Operations for managing SPICE kernels.
     #[inline]
     pub fn kernels(&self) -> &KernelOps {
         &self.kernel_ops

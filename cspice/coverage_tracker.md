@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **39** have public Rust wrappers, **6** are used only by internal error handlers, **605** are unimplemented, and **1** is unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **43** have public Rust wrappers, **6** are used only by internal error handlers, **601** are unimplemented, and **1** is unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations.
 
@@ -193,10 +193,10 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | C function | Status |
 | --- | --- |
 | [`furnsh_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/furnsh_c.html) | Implemented — [`KernelOps::furnish`](src/kernel.rs#L15) |
-| [`kclear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kclear_c.html) | Unimplemented |
-| [`kdata_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kdata_c.html) | Unimplemented |
-| [`kinfo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kinfo_c.html) | Unimplemented |
-| [`ktotal_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ktotal_c.html) | Unimplemented |
+| [`kclear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kclear_c.html) | Implemented — [`KernelOps::clear`](src/kernel.rs#L35) |
+| [`kdata_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kdata_c.html) | Implemented — [`KernelOps::loaded`](src/kernel.rs#L54) |
+| [`kinfo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kinfo_c.html) | Implemented — [`KernelOps::info`](src/kernel.rs#L92) |
+| [`ktotal_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ktotal_c.html) | Implemented — [`KernelOps::total`](src/kernel.rs#L44) |
 | [`unload_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unload_c.html) | Implemented — [`KernelOps::unload`](src/kernel.rs#L25) |
 
 ## Kernel pool
