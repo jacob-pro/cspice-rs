@@ -87,8 +87,8 @@ impl TimeOps {
         let mut original_cal = [0; 12];
         unsafe {
             timdef_c(
-                GET.as_mut_ptr(),
-                CALENDAR.as_mut_ptr(),
+                GET.as_ptr().cast_mut(),
+                CALENDAR.as_ptr().cast_mut(),
                 original_cal.len() as SpiceInt,
                 original_cal.as_mut_ptr(),
             );
@@ -113,8 +113,8 @@ impl TimeOps {
         // Restore default calendar
         unsafe {
             timdef_c(
-                SET.as_mut_ptr(),
-                CALENDAR.as_mut_ptr(),
+                SET.as_ptr().cast_mut(),
+                CALENDAR.as_ptr().cast_mut(),
                 0,
                 original_cal.as_mut_ptr(),
             );

@@ -124,25 +124,6 @@ impl Display for SpiceStr {
     }
 }
 
-/// Internal static C strings used when calling SPICE APIs.
-///
-/// Should be created using the [static_spice_str!] macro to ensure nul termination.
-#[derive(Copy, Clone)]
-pub(crate) struct StaticSpiceStr(pub &'static str);
-
-impl StaticSpiceStr {
-    pub(crate) unsafe fn as_mut_ptr(&self) -> *mut SpiceChar {
-        self.0.as_ptr() as *mut SpiceChar
-    }
-}
-
-macro_rules! static_spice_str {
-    ($input:literal) => {
-        StaticSpiceStr(concat!($input, "\0"))
-    };
-}
-pub(crate) use static_spice_str;
-
 impl From<&SpiceStr> for SpiceString {
     fn from(s: &SpiceStr) -> Self {
         s.to_owned()

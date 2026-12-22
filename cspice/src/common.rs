@@ -1,9 +1,9 @@
 //! Miscellaneous enums and structures.
-use crate::string::{static_spice_str, StaticSpiceStr};
 use cspice_sys::SpiceChar;
+use std::ffi::CStr;
 
-pub(crate) static SET: StaticSpiceStr = static_spice_str!("SET");
-pub(crate) static GET: StaticSpiceStr = static_spice_str!("GET");
+pub(crate) static SET: &CStr = c"SET";
+pub(crate) static GET: &CStr = c"GET";
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[allow(non_camel_case_types)]
@@ -22,16 +22,17 @@ pub enum AberrationCorrection {
 impl AberrationCorrection {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            AberrationCorrection::NONE => static_spice_str!("NONE"),
-            AberrationCorrection::LT => static_spice_str!("LT"),
-            AberrationCorrection::LT_S => static_spice_str!("LT+S"),
-            AberrationCorrection::CN => static_spice_str!("CN"),
-            AberrationCorrection::CN_S => static_spice_str!("CN+S"),
-            AberrationCorrection::XLT => static_spice_str!("XLT"),
-            AberrationCorrection::XLT_S => static_spice_str!("XLT+S"),
-            AberrationCorrection::XCN => static_spice_str!("XCN"),
-            AberrationCorrection::XCN_S => static_spice_str!("XCN+S"),
+            AberrationCorrection::NONE => c"NONE",
+            AberrationCorrection::LT => c"LT",
+            AberrationCorrection::LT_S => c"LT+S",
+            AberrationCorrection::CN => c"CN",
+            AberrationCorrection::CN_S => c"CN+S",
+            AberrationCorrection::XLT => c"XLT",
+            AberrationCorrection::XLT_S => c"XLT+S",
+            AberrationCorrection::XCN => c"XCN",
+            AberrationCorrection::XCN_S => c"XCN+S",
         }
-        .as_mut_ptr()
+        .as_ptr()
+        .cast_mut()
     }
 }

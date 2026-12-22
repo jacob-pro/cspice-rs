@@ -14,14 +14,15 @@ pub use julian_date::JulianDate;
 
 use crate::common::SET;
 use crate::error::{get_last_error, Error};
-use crate::string::{static_spice_str, IntoSpiceStr, SpiceStr, SpiceString, StaticSpiceStr};
+use crate::string::{IntoSpiceStr, SpiceStr, SpiceString};
 use calendar::Calendar;
 use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceDouble, SpiceInt};
 use derive_more::{From, Into};
+use std::ffi::CStr;
 use std::fmt::{Debug, Display, Formatter};
 use std::marker::PhantomData;
 
-pub(crate) static CALENDAR: StaticSpiceStr = static_spice_str!("CALENDAR");
+pub(crate) static CALENDAR: &CStr = c"CALENDAR";
 
 /// Ephemeris Time (time in seconds past the ephemeris epoch J2000) (TDB).
 ///
@@ -86,8 +87,8 @@ impl TimeOps {
         let name = SpiceString::from(C::name());
         unsafe {
             timdef_c(
-                SET.as_mut_ptr(),
-                CALENDAR.as_mut_ptr(),
+                SET.as_ptr().cast_mut(),
+                CALENDAR.as_ptr().cast_mut(),
                 0,
                 name.as_mut_ptr(),
             );

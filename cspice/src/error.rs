@@ -1,6 +1,6 @@
 //! Functions relating to error handling.
 use crate::common::SET;
-use crate::string::{static_spice_str, SpiceStr, SpiceString, StaticSpiceStr};
+use crate::string::{SpiceStr, SpiceString};
 use cspice_sys::{
     erract_c, errdev_c, failed_c, getmsg_c, qcktrc_c, reset_c, SpiceInt, SPICE_ERROR_LMSGLN,
     SPICE_ERROR_SMSGLN, SPICE_ERROR_TRCLEN, SPICE_ERROR_XMSGLN,
@@ -66,13 +66,10 @@ pub(crate) fn get_last_error() -> Result<(), Error> {
 
 /// Return control to Rust on errors and suppress CSPICE's own diagnostics.
 pub(crate) fn configure_error_handling() {
-    static RETURN: StaticSpiceStr = static_spice_str!("RETURN");
-    static NULL: StaticSpiceStr = static_spice_str!("NULL");
-
-    unsafe { erract_c(SET.as_mut_ptr(), 0, RETURN.as_mut_ptr()) };
+    unsafe { erract_c(SET.as_ptr().cast_mut(), 0, c"RETURN".as_ptr().cast_mut()) };
     get_last_error().unwrap();
 
-    unsafe { errdev_c(SET.as_mut_ptr(), 0, NULL.as_mut_ptr()) };
+    unsafe { errdev_c(SET.as_ptr().cast_mut(), 0, c"NULL".as_ptr().cast_mut()) };
     get_last_error().unwrap();
 }
 
@@ -89,12 +86,12 @@ mod tests {
         let mut device = [0; 255];
         unsafe {
             erract_c(
-                GET.as_mut_ptr(),
+                GET.as_ptr().cast_mut(),
                 action.len() as SpiceInt,
                 action.as_mut_ptr(),
             );
             errdev_c(
-                GET.as_mut_ptr(),
+                GET.as_ptr().cast_mut(),
                 device.len() as SpiceInt,
                 device.as_mut_ptr(),
             );

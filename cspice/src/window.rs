@@ -1,7 +1,6 @@
 //! Operations on SPICE windows.
 use crate::cell::Cell;
 use crate::error::get_last_error;
-use crate::string::{static_spice_str, StaticSpiceStr};
 use crate::Error;
 use cspice_sys::{
     wncard_c, wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfetd_c, wnfild_c,
@@ -24,14 +23,15 @@ pub enum ComparisonOperator {
 impl ComparisonOperator {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            ComparisonOperator::EQ => static_spice_str!("="),
-            ComparisonOperator::NE => static_spice_str!("<>"),
-            ComparisonOperator::LEQ => static_spice_str!("<="),
-            ComparisonOperator::LT => static_spice_str!("<"),
-            ComparisonOperator::GEQ => static_spice_str!(">="),
-            ComparisonOperator::GT => static_spice_str!(">"),
+            ComparisonOperator::EQ => c"=",
+            ComparisonOperator::NE => c"<>",
+            ComparisonOperator::LEQ => c"<=",
+            ComparisonOperator::LT => c"<",
+            ComparisonOperator::GEQ => c">=",
+            ComparisonOperator::GT => c">",
         }
-        .as_mut_ptr()
+        .as_ptr()
+        .cast_mut()
     }
 }
 

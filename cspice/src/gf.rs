@@ -1,8 +1,7 @@
 //! Geometry Finder functions.
 
 use crate::error::get_last_error;
-use crate::string::StaticSpiceStr;
-use crate::string::{static_spice_str, IntoSpiceStr};
+use crate::string::IntoSpiceStr;
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
 use cspice_sys::{gfsep_c, SpiceChar, SpiceDouble, SpiceInt};
@@ -17,10 +16,11 @@ pub enum Shape {
 impl Shape {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            Shape::Sphere => static_spice_str!("SPHERE"),
-            Shape::Point => static_spice_str!("POINT"),
+            Shape::Sphere => c"SPHERE",
+            Shape::Point => c"POINT",
         }
-        .as_mut_ptr()
+        .as_ptr()
+        .cast_mut()
     }
 }
 
@@ -38,15 +38,16 @@ pub enum RelationalOperator {
 impl RelationalOperator {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            RelationalOperator::GT => static_spice_str!(">"),
-            RelationalOperator::EQ => static_spice_str!("="),
-            RelationalOperator::LT => static_spice_str!("<"),
-            RelationalOperator::AbsMax => static_spice_str!("ABSMAX"),
-            RelationalOperator::AbsMin => static_spice_str!("ABSMIN"),
-            RelationalOperator::LocalMax => static_spice_str!("LOCMAX"),
-            RelationalOperator::LocalMin => static_spice_str!("LOCMIN"),
+            RelationalOperator::GT => c">",
+            RelationalOperator::EQ => c"=",
+            RelationalOperator::LT => c"<",
+            RelationalOperator::AbsMax => c"ABSMAX",
+            RelationalOperator::AbsMin => c"ABSMIN",
+            RelationalOperator::LocalMax => c"LOCMAX",
+            RelationalOperator::LocalMin => c"LOCMIN",
         }
-        .as_mut_ptr()
+        .as_ptr()
+        .cast_mut()
     }
 }
 
