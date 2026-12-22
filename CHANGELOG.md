@@ -37,6 +37,7 @@ This release includes a significant reworking of the API to support opt-out lock
 - Applications that guarantee exclusive access to CSPICE can call the unsafe
   `CSpice::initialize()` once before using `CSpice::acquire_unchecked()` to
   acquire handles without locking.
+- Full coverage of Kernel management functions.
 
 ### Fixes
 
