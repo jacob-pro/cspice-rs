@@ -1,8 +1,8 @@
 //! Functions for working with SPICE Cells.
 use crate::error::get_last_error;
-use crate::string::StringParam;
+use crate::string::{CStrExt, TryIntoSpiceStr};
 pub use crate::window::{Window, WindowSummary};
-use crate::Error;
+use crate::{Error, SpiceError};
 use cspice_sys::{
     _SpiceDataType_SPICE_CHR, _SpiceDataType_SPICE_DP, _SpiceDataType_SPICE_INT, appndc_c,
     appndd_c, appndi_c, card_c, copy_c, scard_c, size_c, SpiceBoolean, SpiceChar, SpiceDouble,
@@ -107,7 +107,7 @@ impl CellOps {
         &self,
         cell: &mut Cell<T>,
         cardinality: usize,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe { scard_c(cardinality as SpiceInt, cell.as_mut_cell()) };
         get_last_error()
     }
@@ -115,7 +115,7 @@ impl CellOps {
     /// Return the size (maximum cardinality) of a SPICE cell.
     ///
     /// See [size_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html)
-    pub fn get_size<T: CellType>(&self, cell: &mut Cell<T>) -> Result<usize, Error> {
+    pub fn get_size<T: CellType>(&self, cell: &mut Cell<T>) -> Result<usize, SpiceError> {
         let out = unsafe { size_c(cell.as_mut_cell()) };
         get_last_error()?;
         Ok(out as usize)
@@ -124,7 +124,7 @@ impl CellOps {
     /// Return the cardinality (current number of elements) in a cell.
     ///
     /// See [card_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html).
-    pub fn get_cardinality<T: CellType>(&self, cell: &mut Cell<T>) -> Result<usize, Error> {
+    pub fn get_cardinality<T: CellType>(&self, cell: &mut Cell<T>) -> Result<usize, SpiceError> {
         let out = unsafe { card_c(cell.as_mut_cell()) };
         get_last_error()?;
         Ok(out as usize)
@@ -133,7 +133,11 @@ impl CellOps {
     /// Copy the contents of a SpiceCell of any data type to another cell of the same type.
     ///
     /// See [copy_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html).
-    pub fn copy<T: CellType>(&self, cell: &mut Cell<T>, dest: &mut Cell<T>) -> Result<(), Error> {
+    pub fn copy<T: CellType>(
+        &self,
+        cell: &mut Cell<T>,
+        dest: &mut Cell<T>,
+    ) -> Result<(), SpiceError> {
         unsafe { copy_c(cell.as_mut_cell(), dest.as_mut_cell()) };
         get_last_error()
     }
@@ -145,7 +149,7 @@ impl CellOps {
         &self,
         cell: &mut Cell<SpiceDouble>,
         item: SpiceDouble,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe { appndd_c(item, cell.as_mut_cell()) };
         get_last_error()
     }
@@ -153,7 +157,7 @@ impl CellOps {
     /// Append an item to an integer cell
     ///
     /// See [appndi_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html)
-    pub fn append_int(&self, cell: &mut Cell<SpiceInt>, item: SpiceInt) -> Result<(), Error> {
+    pub fn append_int(&self, cell: &mut Cell<SpiceInt>, item: SpiceInt) -> Result<(), SpiceError> {
         unsafe { appndi_c(item, cell.as_mut_cell()) };
         get_last_error()
     }
@@ -161,13 +165,13 @@ impl CellOps {
     /// Append an item to a character cell
     ///
     /// See [appndc_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html)
-    pub fn append_char<'s, S: Into<StringParam<'s>>>(
+    pub fn append_char(
         &self,
         cell: &mut Cell<SpiceChar>,
-        item: S,
+        item: impl TryIntoSpiceStr,
     ) -> Result<(), Error> {
-        unsafe { appndc_c(item.into().as_mut_ptr(), cell.as_mut_cell()) };
-        get_last_error()
+        unsafe { appndc_c(item.into_spice_str()?.as_spice_ptr(), cell.as_mut_cell()) };
+        get_last_error().map_err(Error::Spice)
     }
 }
 

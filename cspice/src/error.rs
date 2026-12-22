@@ -1,16 +1,37 @@
 //! Functions relating to error handling.
 use crate::common::SET;
-use crate::string::{static_spice_str, SpiceStr, SpiceString, StaticSpiceStr};
+use crate::string::{c_str_from_buffer, CStrExt};
 use cspice_sys::{
     erract_c, errdev_c, failed_c, getmsg_c, qcktrc_c, reset_c, SpiceInt, SPICE_ERROR_LMSGLN,
     SPICE_ERROR_SMSGLN, SPICE_ERROR_TRCLEN, SPICE_ERROR_XMSGLN,
 };
 use thiserror::Error;
 
+/// An error from a CSPICE operation or its input conversion.
+#[derive(Debug, Clone, Error)]
+pub enum Error {
+    /// CSPICE reported a failure.
+    #[error(transparent)]
+    Spice(#[from] SpiceError),
+    /// A Rust string contained a NUL byte.
+    #[error(transparent)]
+    Nul(#[from] std::ffi::NulError),
+}
+
+impl Error {
+    /// Returns the CSPICE diagnostics, or `None` for an input conversion error.
+    pub fn as_spice_error(&self) -> Option<&SpiceError> {
+        match self {
+            Self::Spice(error) => Some(error),
+            Self::Nul(_) => None,
+        }
+    }
+}
+
 /// An error that occurred in SPICE.
 #[derive(Debug, Clone, Error)]
 #[error("{short_message}\n\n{explanation}\n\n{long_message}\n\nTraceback:\n{traceback}")]
-pub struct Error {
+pub struct SpiceError {
     pub short_message: String,
     pub explanation: String,
     pub long_message: String,
@@ -21,31 +42,28 @@ pub struct Error {
 ///
 /// For context see [CSPICE Error Handling](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/error.html#Testing%20the%20Error%20Status).
 #[inline]
-pub(crate) fn get_last_error() -> Result<(), Error> {
+pub(crate) fn get_last_error() -> Result<(), SpiceError> {
     unsafe {
         if failed_c() == 0 {
             return Ok(());
         }
 
         // Gather error info
-        let option = SpiceString::from("SHORT");
         let mut short_message = [0; SPICE_ERROR_SMSGLN as usize];
         getmsg_c(
-            option.as_mut_ptr(),
+            c"SHORT".as_spice_ptr(),
             short_message.len() as SpiceInt,
             short_message.as_mut_ptr(),
         );
-        let option = SpiceString::from("EXPLAIN");
         let mut explanation = [0; SPICE_ERROR_XMSGLN as usize];
         getmsg_c(
-            option.as_mut_ptr(),
+            c"EXPLAIN".as_spice_ptr(),
             explanation.len() as SpiceInt,
             explanation.as_mut_ptr(),
         );
-        let option = SpiceString::from("LONG");
         let mut long_message = [0; SPICE_ERROR_LMSGLN as usize];
         getmsg_c(
-            option.as_mut_ptr(),
+            c"LONG".as_spice_ptr(),
             long_message.len() as SpiceInt,
             long_message.as_mut_ptr(),
         );
@@ -55,24 +73,27 @@ pub(crate) fn get_last_error() -> Result<(), Error> {
         // Reset last error
         reset_c();
 
-        Err(Error {
-            short_message: SpiceStr::from_buffer(&short_message).to_string(),
-            explanation: SpiceStr::from_buffer(&explanation).to_string(),
-            long_message: SpiceStr::from_buffer(&long_message).to_string(),
-            traceback: SpiceStr::from_buffer(&traceback).to_string(),
+        Err(SpiceError {
+            short_message: c_str_from_buffer(&short_message)
+                .to_string_lossy()
+                .into_owned(),
+            explanation: c_str_from_buffer(&explanation)
+                .to_string_lossy()
+                .into_owned(),
+            long_message: c_str_from_buffer(&long_message)
+                .to_string_lossy()
+                .into_owned(),
+            traceback: c_str_from_buffer(&traceback).to_string_lossy().into_owned(),
         })
     }
 }
 
 /// Return control to Rust on errors and suppress CSPICE's own diagnostics.
 pub(crate) fn configure_error_handling() {
-    static RETURN: StaticSpiceStr = static_spice_str!("RETURN");
-    static NULL: StaticSpiceStr = static_spice_str!("NULL");
-
-    unsafe { erract_c(SET.as_mut_ptr(), 0, RETURN.as_mut_ptr()) };
+    unsafe { erract_c(SET.as_spice_ptr(), 0, c"RETURN".as_spice_ptr()) };
     get_last_error().unwrap();
 
-    unsafe { errdev_c(SET.as_mut_ptr(), 0, NULL.as_mut_ptr()) };
+    unsafe { errdev_c(SET.as_spice_ptr(), 0, c"NULL".as_spice_ptr()) };
     get_last_error().unwrap();
 }
 
@@ -83,25 +104,25 @@ mod tests {
     use crate::CSpice;
 
     #[test]
-    fn error_defaults() -> Result<(), Error> {
+    fn error_defaults() -> Result<(), SpiceError> {
         let _spice = CSpice::acquire();
         let mut action = [0; 20];
         let mut device = [0; 255];
         unsafe {
             erract_c(
-                GET.as_mut_ptr(),
+                GET.as_spice_ptr(),
                 action.len() as SpiceInt,
                 action.as_mut_ptr(),
             );
             errdev_c(
-                GET.as_mut_ptr(),
+                GET.as_spice_ptr(),
                 device.len() as SpiceInt,
                 device.as_mut_ptr(),
             );
         }
         get_last_error()?;
-        assert_eq!(SpiceStr::from_buffer(&action).as_str(), "RETURN");
-        assert_eq!(SpiceStr::from_buffer(&device).as_str(), "NULL");
+        assert_eq!(c_str_from_buffer(&action).to_string_lossy(), "RETURN");
+        assert_eq!(c_str_from_buffer(&device).to_string_lossy(), "NULL");
         Ok(())
     }
 }

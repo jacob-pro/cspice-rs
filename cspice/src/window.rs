@@ -1,8 +1,8 @@
 //! Operations on SPICE windows.
 use crate::cell::Cell;
 use crate::error::get_last_error;
-use crate::string::{static_spice_str, StaticSpiceStr};
-use crate::Error;
+use crate::string::CStrExt;
+use crate::SpiceError;
 use cspice_sys::{
     wncard_c, wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfetd_c, wnfild_c,
     wnfltd_c, wnincd_c, wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceBoolean,
@@ -24,14 +24,14 @@ pub enum ComparisonOperator {
 impl ComparisonOperator {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            ComparisonOperator::EQ => static_spice_str!("="),
-            ComparisonOperator::NE => static_spice_str!("<>"),
-            ComparisonOperator::LEQ => static_spice_str!("<="),
-            ComparisonOperator::LT => static_spice_str!("<"),
-            ComparisonOperator::GEQ => static_spice_str!(">="),
-            ComparisonOperator::GT => static_spice_str!(">"),
+            ComparisonOperator::EQ => c"=",
+            ComparisonOperator::NE => c"<>",
+            ComparisonOperator::LEQ => c"<=",
+            ComparisonOperator::LT => c"<",
+            ComparisonOperator::GEQ => c">=",
+            ComparisonOperator::GT => c">",
         }
-        .as_mut_ptr()
+        .as_spice_ptr()
     }
 }
 
@@ -72,7 +72,7 @@ impl WindowOps {
     /// Return the cardinality (number of intervals) of a double precision window.
     ///
     /// See [wncard_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html).
-    pub fn cardinality(&self, window: &mut Window) -> Result<SpiceInt, Error> {
+    pub fn cardinality(&self, window: &mut Window) -> Result<SpiceInt, SpiceError> {
         let out = unsafe { wncard_c(window.as_mut_cell()) };
         get_last_error()?;
         Ok(out)
@@ -87,7 +87,7 @@ impl WindowOps {
         left: SpiceDouble,
         right: SpiceDouble,
         output: &mut Window,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe { wncomd_c(left, right, window.as_mut_cell(), output.as_mut_cell()) };
         get_last_error()
     }
@@ -100,7 +100,7 @@ impl WindowOps {
         window: &mut Window,
         left: SpiceDouble,
         right: SpiceDouble,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe { wncond_c(left, right, window.as_mut_cell()) };
         get_last_error()
     }
@@ -113,7 +113,7 @@ impl WindowOps {
         window: &mut Window,
         other: &mut Window,
         output: &mut Window,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe {
             wndifd_c(
                 window.as_mut_cell(),
@@ -127,7 +127,11 @@ impl WindowOps {
     /// Determine whether a point is an element of a double precision window
     ///
     /// See [wnelmd_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnelmd_c.html).
-    pub fn contains_element(&self, window: &mut Window, point: SpiceDouble) -> Result<bool, Error> {
+    pub fn contains_element(
+        &self,
+        window: &mut Window,
+        point: SpiceDouble,
+    ) -> Result<bool, SpiceError> {
         let out = unsafe { wnelmd_c(point, window.as_mut_cell()) };
         get_last_error()?;
         Ok(out == SPICETRUE as SpiceBoolean)
@@ -141,7 +145,7 @@ impl WindowOps {
         window: &mut Window,
         left: SpiceDouble,
         right: SpiceDouble,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe { wnexpd_c(left, right, window.as_mut_cell()) };
         get_last_error()
     }
@@ -149,7 +153,7 @@ impl WindowOps {
     /// Extract the left or right endpoints from a double precision window.
     ///
     /// See [wnextd_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html).
-    pub fn extract(&self, window: &mut Window, endpoint: Endpoint) -> Result<(), Error> {
+    pub fn extract(&self, window: &mut Window, endpoint: Endpoint) -> Result<(), SpiceError> {
         unsafe { wnextd_c(endpoint.as_spice_char(), window.as_mut_cell()) };
         get_last_error()
     }
@@ -161,7 +165,7 @@ impl WindowOps {
         &self,
         window: &mut Window,
         n: usize,
-    ) -> Result<(SpiceDouble, SpiceDouble), Error> {
+    ) -> Result<(SpiceDouble, SpiceDouble), SpiceError> {
         let (mut left, mut right) = (0.0, 0.0);
         unsafe {
             wnfetd_c(window.as_mut_cell(), n as SpiceInt, &mut left, &mut right);
@@ -173,7 +177,7 @@ impl WindowOps {
     /// Fill small gaps between adjacent intervals of a double precision window.
     ///
     /// See [wnfild_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html).
-    pub fn fill(&self, window: &mut Window, small_gap: SpiceDouble) -> Result<(), Error> {
+    pub fn fill(&self, window: &mut Window, small_gap: SpiceDouble) -> Result<(), SpiceError> {
         unsafe { wnfild_c(small_gap, window.as_mut_cell()) };
         get_last_error()
     }
@@ -181,7 +185,11 @@ impl WindowOps {
     /// Filter (remove) small intervals from a double precision window.
     ///
     /// See [wnfltd_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html).
-    pub fn filter(&self, window: &mut Window, small_interval: SpiceDouble) -> Result<(), Error> {
+    pub fn filter(
+        &self,
+        window: &mut Window,
+        small_interval: SpiceDouble,
+    ) -> Result<(), SpiceError> {
         unsafe {
             wnfltd_c(small_interval, window.as_mut_cell());
         };
@@ -196,7 +204,7 @@ impl WindowOps {
         window: &mut Window,
         left: SpiceDouble,
         right: SpiceDouble,
-    ) -> Result<bool, Error> {
+    ) -> Result<bool, SpiceError> {
         let out = unsafe { wnincd_c(left, right, window.as_mut_cell()) };
         get_last_error()?;
         Ok(out == SPICETRUE as SpiceBoolean)
@@ -210,7 +218,7 @@ impl WindowOps {
         window: &mut Window,
         left: SpiceDouble,
         right: SpiceDouble,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe { wninsd_c(left, right, window.as_mut_cell()) };
         get_last_error()
     }
@@ -223,7 +231,7 @@ impl WindowOps {
         window: &mut Window,
         other: &mut Window,
         output: &mut Window,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe {
             wnintd_c(
                 window.as_mut_cell(),
@@ -242,7 +250,7 @@ impl WindowOps {
         window: &mut Window,
         comparison_op: ComparisonOperator,
         other: &mut Window,
-    ) -> Result<bool, Error> {
+    ) -> Result<bool, SpiceError> {
         let out = unsafe {
             wnreld_c(
                 window.as_mut_cell(),
@@ -257,7 +265,7 @@ impl WindowOps {
     /// Summarize the contents of a double precision window.
     ///
     /// See [wnsumd_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html).
-    pub fn summarize(&self, window: &mut Window) -> Result<WindowSummary, Error> {
+    pub fn summarize(&self, window: &mut Window) -> Result<WindowSummary, SpiceError> {
         let (mut meas, mut avg, mut stddev) = (0.0, 0.0, 0.0);
         let (mut idxsml, mut idxlon) = (0, 0);
         unsafe {
@@ -288,7 +296,7 @@ impl WindowOps {
         window: &mut Window,
         other: &mut Window,
         output: &mut Window,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SpiceError> {
         unsafe {
             wnunid_c(
                 window.as_mut_cell(),
@@ -302,7 +310,7 @@ impl WindowOps {
     /// Form a valid double precision window from the contents of a window array.
     ///
     /// See [wnvald_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html).
-    pub fn validate(&self, window: &mut Window, size: usize, n: usize) -> Result<(), Error> {
+    pub fn validate(&self, window: &mut Window, size: usize, n: usize) -> Result<(), SpiceError> {
         unsafe { wnvald_c(size as SpiceInt, n as SpiceInt, window.as_mut_cell()) };
         get_last_error()
     }
@@ -314,7 +322,7 @@ mod tests {
     use crate::CSpice;
 
     #[test]
-    fn window_operations() -> Result<(), Error> {
+    fn window_operations() -> Result<(), SpiceError> {
         let spice = CSpice::acquire();
         let ops = spice.windows();
         let mut window = Window::new_double(4);

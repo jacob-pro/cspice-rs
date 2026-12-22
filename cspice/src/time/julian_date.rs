@@ -38,7 +38,7 @@ impl TimeOps {
     /// Convert ephemeris time (TDB) to a Julian date in the requested time system.
     pub fn et_to_julian_date<S: System>(&self, et: Et) -> Result<JulianDate<S>, Error> {
         let picture = format!("JULIAND.############# ::{}", S::system_name());
-        let output = self.time_out(et, picture, 40)?;
+        let output = self.time_out(et, picture)?;
         let value = output
             .trim()
             .parse()

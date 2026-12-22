@@ -17,7 +17,7 @@
 //!
 //! On first use, [`CSpice::acquire()`] switches CSPICE's error action from `ABORT` to `RETURN`
 //! and sets the error device to `NULL`. Fallible CSPICE operations return an
-//! [`Error`] containing the short message, explanation,
+//! [`SpiceError`] containing the short message, explanation,
 //! long message and traceback.
 //!
 //! ## Thread safety
@@ -50,7 +50,7 @@ use crate::cell::CellOps;
 pub use crate::common::AberrationCorrection;
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;
-pub use crate::error::Error;
+pub use crate::error::{Error, SpiceError};
 use crate::gf::GfOps;
 use crate::kernel::KernelOps;
 use crate::spk::SpkOps;
@@ -146,7 +146,7 @@ impl<'t> CSpice<'t> {
         &self.gf_ops
     }
 
-    /// Operations for loading and unloading SPICE kernels.
+    /// Operations for managing SPICE kernels.
     #[inline]
     pub fn kernels(&self) -> &KernelOps {
         &self.kernel_ops
@@ -215,15 +215,17 @@ mod tests {
         assert!(!SPICE_LOCK.is_owned_by_current_thread());
     }
 
-    /// Load test data (once)
-    pub fn load_test_data() {
+    /// Acquire CSpice and load test data (once)
+    pub fn cspice_with_test_data<'t>() -> CSpice<'t> {
+        let spice = CSpice::acquire();
         static SPICE_INIT: Once = Once::new();
         SPICE_INIT.call_once(|| {
             let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_data");
-            CSpice::acquire()
+            spice
                 .kernels()
                 .furnish(data_dir.join("testkernel.txt").to_string_lossy())
                 .unwrap();
         });
+        spice
     }
 }

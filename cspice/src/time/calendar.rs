@@ -1,5 +1,7 @@
 //! The calendars supported by SPICE.
 
+use std::ffi::CStr;
+
 mod sealed {
     pub trait Sealed {}
     impl Sealed for super::Mixed {}
@@ -12,7 +14,7 @@ mod sealed {
 /// See [Calendars in timout_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html).
 pub trait Calendar: sealed::Sealed {
     fn short_name() -> &'static str;
-    fn name() -> &'static str;
+    fn name() -> &'static CStr;
 }
 
 /// Uses the Julian calendar for dates prior to Oct 5, 1582, and the Gregorian calendar for dates
@@ -34,8 +36,8 @@ impl Calendar for Mixed {
         "MCAL"
     }
 
-    fn name() -> &'static str {
-        "MIXED"
+    fn name() -> &'static CStr {
+        c"MIXED"
     }
 }
 
@@ -44,8 +46,8 @@ impl Calendar for Gregorian {
         "GCAL"
     }
 
-    fn name() -> &'static str {
-        "GREGORIAN"
+    fn name() -> &'static CStr {
+        c"GREGORIAN"
     }
 }
 
@@ -54,7 +56,7 @@ impl Calendar for Julian {
         "JCAL"
     }
 
-    fn name() -> &'static str {
-        "JULIAN"
+    fn name() -> &'static CStr {
+        c"JULIAN"
     }
 }

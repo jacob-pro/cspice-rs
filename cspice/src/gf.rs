@@ -1,8 +1,7 @@
 //! Geometry Finder functions.
 
 use crate::error::get_last_error;
-use crate::string::StaticSpiceStr;
-use crate::string::{static_spice_str, StringParam};
+use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
 use cspice_sys::{gfsep_c, SpiceChar, SpiceDouble, SpiceInt};
@@ -17,10 +16,10 @@ pub enum Shape {
 impl Shape {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            Shape::Sphere => static_spice_str!("SPHERE"),
-            Shape::Point => static_spice_str!("POINT"),
+            Shape::Sphere => c"SPHERE",
+            Shape::Point => c"POINT",
         }
-        .as_mut_ptr()
+        .as_spice_ptr()
     }
 }
 
@@ -38,15 +37,15 @@ pub enum RelationalOperator {
 impl RelationalOperator {
     pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
         match &self {
-            RelationalOperator::GT => static_spice_str!(">"),
-            RelationalOperator::EQ => static_spice_str!("="),
-            RelationalOperator::LT => static_spice_str!("<"),
-            RelationalOperator::AbsMax => static_spice_str!("ABSMAX"),
-            RelationalOperator::AbsMin => static_spice_str!("ABSMIN"),
-            RelationalOperator::LocalMax => static_spice_str!("LOCMAX"),
-            RelationalOperator::LocalMin => static_spice_str!("LOCMIN"),
+            RelationalOperator::GT => c">",
+            RelationalOperator::EQ => c"=",
+            RelationalOperator::LT => c"<",
+            RelationalOperator::AbsMax => c"ABSMAX",
+            RelationalOperator::AbsMin => c"ABSMIN",
+            RelationalOperator::LocalMax => c"LOCMAX",
+            RelationalOperator::LocalMin => c"LOCMIN",
         }
-        .as_mut_ptr()
+        .as_spice_ptr()
     }
 }
 
@@ -59,16 +58,16 @@ impl GfOps {
     ///
     /// See [gfsep_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html)
     #[allow(clippy::too_many_arguments)]
-    pub fn separation_search<'b1, 'f1, 'b2, 'f2, 'o, B1, F1, B2, F2, O>(
+    pub fn separation_search(
         &self,
-        body1: B1,
+        body1: impl TryIntoSpiceStr,
         shape1: Shape,
-        frame1: F1,
-        body2: B2,
+        frame1: impl TryIntoSpiceStr,
+        body2: impl TryIntoSpiceStr,
         shape2: Shape,
-        frame2: F2,
+        frame2: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: O,
+        observing_body: impl TryIntoSpiceStr,
         relational_operator: RelationalOperator,
         refval: SpiceDouble,
         adjust: SpiceDouble,
@@ -76,24 +75,17 @@ impl GfOps {
         intervals: usize,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<(), Error>
-    where
-        B1: Into<StringParam<'b1>>,
-        F1: Into<StringParam<'f1>>,
-        B2: Into<StringParam<'b2>>,
-        F2: Into<StringParam<'f2>>,
-        O: Into<StringParam<'o>>,
-    {
+    ) -> Result<(), Error> {
         unsafe {
             gfsep_c(
-                body1.into().as_mut_ptr(),
+                body1.into_spice_str()?.as_spice_ptr(),
                 shape1.as_spice_char(),
-                frame1.into().as_mut_ptr(),
-                body2.into().as_mut_ptr(),
+                frame1.into_spice_str()?.as_spice_ptr(),
+                body2.into_spice_str()?.as_spice_ptr(),
                 shape2.as_spice_char(),
-                frame2.into().as_mut_ptr(),
+                frame2.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into().as_mut_ptr(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
                 relational_operator.as_spice_char(),
                 refval,
                 adjust,
@@ -103,6 +95,6 @@ impl GfOps {
                 output.as_mut_cell(),
             );
         };
-        get_last_error()
+        get_last_error().map_err(Error::Spice)
     }
 }
