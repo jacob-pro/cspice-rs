@@ -7,6 +7,11 @@ use std::ops::Deref;
 pub(crate) trait CStrExt {
     /// Returns a read-only input pointer for CSPICE bindings that require a mutable pointer.
     /// The pointer must not be written through or used after the string is dropped.
+    ///
+    /// `let ptr = input.into_spice_str()?.as_spice_ptr();` leaves a dangling pointer
+    /// if the conversion creates a temporary [CString], which drops at the semicolon.
+    /// Pass the pointer directly to the FFI call or bind the converted string to a
+    /// local variable first so it lives through the call.
     fn as_spice_ptr(&self) -> *mut SpiceChar;
 }
 
