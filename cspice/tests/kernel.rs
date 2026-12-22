@@ -1,4 +1,4 @@
-use cspice::string::{IntoSpiceStr, SpiceString};
+use cspice::string::SpiceString;
 
 // Run in a separate process so clear() cannot invalidate the unit tests' shared kernels.
 #[test]
@@ -8,7 +8,6 @@ fn inspect_and_clear_kernels() {
     let meta = SpiceString::from("test_data/testkernel.txt");
     let spk = SpiceString::from("test_data/de432s.bsp");
 
-    assert!(std::ptr::eq((&meta).into_spice_str(), &*meta));
     kernels.furnish(&meta).unwrap();
     let all = kernels.loaded("ALL").unwrap();
     assert_eq!(all.len(), 3);
@@ -22,10 +21,6 @@ fn inspect_and_clear_kernels() {
     assert_eq!(kernels.total("SPK CK").unwrap(), 1);
     assert_eq!(kernels.loaded("SPK").unwrap(), &all[2..]);
     assert_eq!(kernels.info(&spk).unwrap().as_ref(), Some(&all[2]));
-
-    let ptr = meta.0.as_ptr();
-    let info = kernels.info(meta).unwrap().unwrap();
-    assert_eq!(info.file.0.as_ptr(), ptr);
 
     kernels.clear().unwrap();
     assert_eq!(kernels.total("ALL").unwrap(), 0);

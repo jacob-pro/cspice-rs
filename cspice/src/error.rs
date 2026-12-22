@@ -97,8 +97,8 @@ mod tests {
             );
         }
         get_last_error()?;
-        assert_eq!(SpiceStr::from_buffer(&action).as_str(), "RETURN");
-        assert_eq!(SpiceStr::from_buffer(&device).as_str(), "NULL");
+        assert_eq!(SpiceStr::from_buffer(&action).to_string_lossy(), "RETURN");
+        assert_eq!(SpiceStr::from_buffer(&device).to_string_lossy(), "NULL");
         Ok(())
     }
 }
