@@ -11,7 +11,7 @@ use std::str::Utf8Error;
 ///
 /// A SpiceString can be created from a Rust &str type using [SpiceString::from].
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
-pub struct SpiceString(pub CString);
+pub struct SpiceString(CString);
 
 impl Display for SpiceString {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -32,6 +32,12 @@ impl<T: AsRef<str>> From<T> for SpiceString {
 }
 
 impl SpiceString {
+    /// Consumes this string and returns the underlying [CString] without copying.
+    #[inline]
+    pub fn into_c_string(self) -> CString {
+        self.0
+    }
+
     /// Copies the bytes through the first NUL, preserving non-UTF-8 data.
     ///
     /// # Panics
@@ -132,12 +138,12 @@ impl From<&SpiceStr> for SpiceString {
     }
 }
 
-/// Converts Rust strings to NUL-terminated strings and reuses existing SPICE strings.
+/// Converts Rust strings to NUL-terminated strings and reuses C and SPICE string buffers.
 pub trait IntoSpiceStr {
     /// Either an owned [SpiceString] or a borrowed [SpiceStr].
     type Output: Deref<Target = SpiceStr> + Into<SpiceString>;
 
-    /// Converts the input without copying existing SPICE strings.
+    /// Converts the input without copying existing C or SPICE strings.
     ///
     /// # Panics
     ///
@@ -145,11 +151,44 @@ pub trait IntoSpiceStr {
     fn into_spice_str(self) -> Self::Output;
 }
 
-impl<S: AsRef<str>> IntoSpiceStr for S {
+macro_rules! impl_rust_string_input {
+    ($ty:ty) => {
+        impl IntoSpiceStr for $ty {
+            type Output = SpiceString;
+
+            fn into_spice_str(self) -> Self::Output {
+                SpiceString::from(self)
+            }
+        }
+    };
+}
+
+impl_rust_string_input!(&str);
+impl_rust_string_input!(String);
+impl_rust_string_input!(&String);
+impl_rust_string_input!(Cow<'_, str>);
+
+impl<'a> IntoSpiceStr for &'a CStr {
+    type Output = &'a SpiceStr;
+
+    fn into_spice_str(self) -> Self::Output {
+        SpiceStr::from_c_str(self)
+    }
+}
+
+impl<'a> IntoSpiceStr for &'a CString {
+    type Output = &'a SpiceStr;
+
+    fn into_spice_str(self) -> Self::Output {
+        SpiceStr::from_c_str(self)
+    }
+}
+
+impl IntoSpiceStr for CString {
     type Output = SpiceString;
 
     fn into_spice_str(self) -> Self::Output {
-        SpiceString::from(self)
+        SpiceString(self)
     }
 }
 
@@ -174,5 +213,52 @@ impl IntoSpiceStr for SpiceString {
 
     fn into_spice_str(self) -> Self::Output {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn into_spice_str_copies_rust_strings() {
+        fn assert_copied(input: impl AsRef<str> + IntoSpiceStr) {
+            let original = input.as_ref().as_ptr();
+            let output = input.into_spice_str();
+            assert_eq!(output.as_c_str(), c"EARTH");
+            assert_ne!(output.as_c_str().to_bytes().as_ptr(), original);
+        }
+
+        let name = String::from("EARTH");
+        assert_copied("EARTH");
+        assert_copied(&name);
+        assert_copied(name);
+        assert_copied(Cow::Borrowed("EARTH"));
+        assert_copied(Cow::<str>::Owned(String::from("EARTH")));
+    }
+
+    #[test]
+    fn into_spice_str_reuses_buffers() {
+        fn assert_reused(input: impl IntoSpiceStr, original_ptr: *const SpiceChar) {
+            let output = input.into_spice_str();
+            assert_eq!(output.as_c_str(), c"EARTH");
+            assert_eq!(output.as_c_str().as_ptr(), original_ptr);
+        }
+
+        let c_str = c"EARTH";
+        assert_reused(c_str, c_str.as_ptr());
+        assert_reused(SpiceStr::from_c_str(c_str), c_str.as_ptr());
+
+        let c_string = CString::from(c_str);
+        let c_string_ptr = c_string.as_ptr();
+        assert_reused(&c_string, c_string_ptr);
+        let round_trip = c_string.into_spice_str().into_c_string();
+        assert_eq!(round_trip.as_c_str(), c_str);
+        assert_eq!(round_trip.as_ptr(), c_string_ptr);
+
+        let spice_string = SpiceString::from("EARTH");
+        let spice_string_ptr = spice_string.as_c_str().as_ptr();
+        assert_reused(&spice_string, spice_string_ptr);
+        assert_reused(spice_string, spice_string_ptr);
     }
 }
