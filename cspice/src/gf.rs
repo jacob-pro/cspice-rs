@@ -1,7 +1,7 @@
 //! Geometry Finder functions.
 
 use crate::error::get_last_error;
-use crate::string::IntoSpiceStr;
+use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
 use cspice_sys::{gfsep_c, SpiceChar, SpiceDouble, SpiceInt};
@@ -19,8 +19,7 @@ impl Shape {
             Shape::Sphere => c"SPHERE",
             Shape::Point => c"POINT",
         }
-        .as_ptr()
-        .cast_mut()
+        .as_spice_ptr()
     }
 }
 
@@ -46,8 +45,7 @@ impl RelationalOperator {
             RelationalOperator::LocalMax => c"LOCMAX",
             RelationalOperator::LocalMin => c"LOCMIN",
         }
-        .as_ptr()
-        .cast_mut()
+        .as_spice_ptr()
     }
 }
 
@@ -62,14 +60,14 @@ impl GfOps {
     #[allow(clippy::too_many_arguments)]
     pub fn separation_search(
         &self,
-        body1: impl IntoSpiceStr,
+        body1: impl TryIntoSpiceStr,
         shape1: Shape,
-        frame1: impl IntoSpiceStr,
-        body2: impl IntoSpiceStr,
+        frame1: impl TryIntoSpiceStr,
+        body2: impl TryIntoSpiceStr,
         shape2: Shape,
-        frame2: impl IntoSpiceStr,
+        frame2: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: impl IntoSpiceStr,
+        observing_body: impl TryIntoSpiceStr,
         relational_operator: RelationalOperator,
         refval: SpiceDouble,
         adjust: SpiceDouble,
@@ -80,14 +78,14 @@ impl GfOps {
     ) -> Result<(), Error> {
         unsafe {
             gfsep_c(
-                body1.into_spice_str().as_ptr().cast_mut(),
+                body1.into_spice_str()?.as_spice_ptr(),
                 shape1.as_spice_char(),
-                frame1.into_spice_str().as_ptr().cast_mut(),
-                body2.into_spice_str().as_ptr().cast_mut(),
+                frame1.into_spice_str()?.as_spice_ptr(),
+                body2.into_spice_str()?.as_spice_ptr(),
                 shape2.as_spice_char(),
-                frame2.into_spice_str().as_ptr().cast_mut(),
+                frame2.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into_spice_str().as_ptr().cast_mut(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
                 relational_operator.as_spice_char(),
                 refval,
                 adjust,
@@ -97,6 +95,6 @@ impl GfOps {
                 output.as_mut_cell(),
             );
         };
-        get_last_error()
+        get_last_error().map_err(Error::Spice)
     }
 }

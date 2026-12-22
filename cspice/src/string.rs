@@ -1,8 +1,21 @@
 //! Functions for converting between Rust strings and SPICE (C) strings.
 use cspice_sys::SpiceChar;
 use std::borrow::Cow;
-use std::ffi::{CStr, CString};
+use std::ffi::{CStr, CString, NulError};
 use std::ops::Deref;
+
+pub(crate) trait CStrExt {
+    /// Returns a read-only input pointer for CSPICE bindings that require a mutable pointer.
+    /// The pointer must not be written through or used after the string is dropped.
+    fn as_spice_ptr(&self) -> *mut SpiceChar;
+}
+
+impl CStrExt for CStr {
+    #[inline]
+    fn as_spice_ptr(&self) -> *mut SpiceChar {
+        self.as_ptr().cast_mut()
+    }
+}
 
 /// Borrows the bytes through the first NUL in a SPICE output buffer.
 pub(crate) fn c_str_from_buffer(buffer: &[SpiceChar]) -> &CStr {
@@ -12,46 +25,46 @@ pub(crate) fn c_str_from_buffer(buffer: &[SpiceChar]) -> &CStr {
 }
 
 /// Converts Rust strings to NUL-terminated strings and reuses existing C string buffers.
-pub trait IntoSpiceStr {
+pub trait TryIntoSpiceStr {
     /// Either an owned [CString] or a borrowed [CStr].
     type Output: Deref<Target = CStr> + Into<CString>;
 
     /// Converts the input without copying existing C strings.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if a Rust string contains a NUL byte, even at the end.
-    fn into_spice_str(self) -> Self::Output;
+    /// Returns [NulError] if a Rust string contains a NUL byte, even at the end.
+    fn into_spice_str(self) -> Result<Self::Output, NulError>;
 }
 
-impl IntoSpiceStr for &str {
+impl TryIntoSpiceStr for &str {
     type Output = CString;
 
-    fn into_spice_str(self) -> Self::Output {
-        CString::new(self).unwrap()
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
+        CString::new(self)
     }
 }
 
-impl IntoSpiceStr for String {
+impl TryIntoSpiceStr for String {
     type Output = CString;
 
-    fn into_spice_str(self) -> Self::Output {
-        CString::new(self).unwrap()
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
+        CString::new(self)
     }
 }
 
-impl IntoSpiceStr for &String {
+impl TryIntoSpiceStr for &String {
     type Output = CString;
 
-    fn into_spice_str(self) -> Self::Output {
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
         self.as_str().into_spice_str()
     }
 }
 
-impl IntoSpiceStr for Cow<'_, str> {
+impl TryIntoSpiceStr for Cow<'_, str> {
     type Output = CString;
 
-    fn into_spice_str(self) -> Self::Output {
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
         match self {
             Cow::Borrowed(s) => s.into_spice_str(),
             Cow::Owned(s) => s.into_spice_str(),
@@ -59,27 +72,27 @@ impl IntoSpiceStr for Cow<'_, str> {
     }
 }
 
-impl<'a> IntoSpiceStr for &'a CStr {
+impl<'a> TryIntoSpiceStr for &'a CStr {
     type Output = &'a CStr;
 
-    fn into_spice_str(self) -> Self::Output {
-        self
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
+        Ok(self)
     }
 }
 
-impl<'a> IntoSpiceStr for &'a CString {
+impl<'a> TryIntoSpiceStr for &'a CString {
     type Output = &'a CStr;
 
-    fn into_spice_str(self) -> Self::Output {
-        self
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
+        Ok(self)
     }
 }
 
-impl IntoSpiceStr for CString {
+impl TryIntoSpiceStr for CString {
     type Output = CString;
 
-    fn into_spice_str(self) -> Self::Output {
-        self
+    fn into_spice_str(self) -> Result<Self::Output, NulError> {
+        Ok(self)
     }
 }
 
@@ -88,10 +101,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn into_spice_str_converts_rust_strings() {
-        fn assert_copied(input: impl AsRef<str> + IntoSpiceStr<Output = CString>) {
+    fn try_into_spice_str_converts_rust_strings() {
+        fn assert_copied(input: impl AsRef<str> + TryIntoSpiceStr<Output = CString>) {
             let original = input.as_ref().as_ptr();
-            let output = input.into_spice_str();
+            let output = input.into_spice_str().unwrap();
             assert_eq!(output.as_c_str(), c"EARTH");
             assert_ne!(output.as_bytes().as_ptr(), original);
         }
@@ -102,15 +115,23 @@ mod tests {
         assert_copied(Cow::Borrowed("EARTH"));
 
         // Owned strings may reuse their allocation if there is room for the NUL.
-        assert_eq!(name.into_spice_str().as_c_str(), c"EARTH");
+        assert_eq!(name.into_spice_str().unwrap().as_c_str(), c"EARTH");
         let owned = Cow::<str>::Owned(String::from("EARTH"));
-        assert_eq!(owned.into_spice_str().as_c_str(), c"EARTH");
+        assert_eq!(owned.into_spice_str().unwrap().as_c_str(), c"EARTH");
     }
 
     #[test]
-    fn into_spice_str_reuses_buffers() {
-        fn assert_reused(input: impl IntoSpiceStr, original_ptr: *const SpiceChar) {
-            let output = input.into_spice_str();
+    fn try_into_spice_str_rejects_nul_bytes() {
+        let name = String::from("EARTH\0");
+        assert_eq!(name.into_spice_str().unwrap_err().nul_position(), 5);
+        let body = Cow::Borrowed("M\0ARS");
+        assert_eq!(body.into_spice_str().unwrap_err().nul_position(), 1);
+    }
+
+    #[test]
+    fn try_into_spice_str_reuses_buffers() {
+        fn assert_reused(input: impl TryIntoSpiceStr, original_ptr: *const SpiceChar) {
+            let output = input.into_spice_str().unwrap();
             assert_eq!(&*output, c"EARTH");
             assert_eq!(output.as_ptr(), original_ptr);
         }

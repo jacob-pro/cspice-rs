@@ -1,7 +1,7 @@
 //! Functions relating to the Spacecraft and Planet Ephemeris (SPK) subsystem of SPICE.
 use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
-use crate::string::IntoSpiceStr;
+use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::time::Et;
 use crate::vector::Vector3D;
 use crate::{AberrationCorrection, Error};
@@ -36,21 +36,21 @@ impl SpkOps {
     /// See [spkpos_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkpos_c.html).
     pub fn position(
         &self,
-        target: impl IntoSpiceStr,
+        target: impl TryIntoSpiceStr,
         et: Et,
-        reference_frame: impl IntoSpiceStr,
+        reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: impl IntoSpiceStr,
+        observing_body: impl TryIntoSpiceStr,
     ) -> Result<(Rectangular, SpiceDouble), Error> {
         let mut position = [0.0f64; 3];
         let mut light_time = 0.0;
         unsafe {
             spkpos_c(
-                target.into_spice_str().as_ptr().cast_mut(),
+                target.into_spice_str()?.as_spice_ptr(),
                 et.0,
-                reference_frame.into_spice_str().as_ptr().cast_mut(),
+                reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into_spice_str().as_ptr().cast_mut(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
                 position.as_mut_ptr(),
                 &mut light_time,
             )
@@ -68,7 +68,7 @@ impl SpkOps {
         &self,
         target: SpiceInt,
         et: Et,
-        reference_frame: impl IntoSpiceStr,
+        reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: SpiceInt,
     ) -> Result<(State, SpiceDouble), Error> {
@@ -78,7 +78,7 @@ impl SpkOps {
             spkez_c(
                 target,
                 et.0,
-                reference_frame.into_spice_str().as_ptr().cast_mut(),
+                reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body,
                 pos_vel.as_mut_ptr(),
@@ -98,7 +98,7 @@ impl SpkOps {
         &self,
         target: SpiceInt,
         et: Et,
-        reference_frame: impl IntoSpiceStr,
+        reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: SpiceInt,
     ) -> Result<(Rectangular, SpiceDouble), Error> {
@@ -108,7 +108,7 @@ impl SpkOps {
             spkezp_c(
                 target,
                 et.0,
-                reference_frame.into_spice_str().as_ptr().cast_mut(),
+                reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body,
                 position.as_mut_ptr(),
@@ -126,21 +126,21 @@ impl SpkOps {
     /// See [spkezr_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezr_c.html)
     pub fn easier_reader(
         &self,
-        target: impl IntoSpiceStr,
+        target: impl TryIntoSpiceStr,
         et: Et,
-        reference_frame: impl IntoSpiceStr,
+        reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observing_body: impl IntoSpiceStr,
+        observing_body: impl TryIntoSpiceStr,
     ) -> Result<(State, SpiceDouble), Error> {
         let mut pos_vel = [0.0f64; 6];
         let mut light_time = 0.0;
         unsafe {
             spkezr_c(
-                target.into_spice_str().as_ptr().cast_mut(),
+                target.into_spice_str()?.as_spice_ptr(),
                 et.0,
-                reference_frame.into_spice_str().as_ptr().cast_mut(),
+                reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
-                observing_body.into_spice_str().as_ptr().cast_mut(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
                 pos_vel.as_mut_ptr(),
                 &mut light_time,
             )

@@ -1,4 +1,5 @@
 //! Miscellaneous enums and structures.
+use crate::string::CStrExt;
 use cspice_sys::SpiceChar;
 use std::ffi::CStr;
 
@@ -32,7 +33,6 @@ impl AberrationCorrection {
             AberrationCorrection::XCN => c"XCN",
             AberrationCorrection::XCN_S => c"XCN+S",
         }
-        .as_ptr()
-        .cast_mut()
+        .as_spice_ptr()
     }
 }

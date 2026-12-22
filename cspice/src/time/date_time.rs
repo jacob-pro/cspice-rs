@@ -1,5 +1,6 @@
 use crate::common::{GET, SET};
 use crate::error::get_last_error;
+use crate::string::CStrExt;
 use crate::time::calendar::Calendar;
 use crate::time::julian_date::JulianDate;
 use crate::time::system::System;
@@ -87,8 +88,8 @@ impl TimeOps {
         let mut original_cal = [0; 12];
         unsafe {
             timdef_c(
-                GET.as_ptr().cast_mut(),
-                CALENDAR.as_ptr().cast_mut(),
+                GET.as_spice_ptr(),
+                CALENDAR.as_spice_ptr(),
                 original_cal.len() as SpiceInt,
                 original_cal.as_mut_ptr(),
             );
@@ -113,8 +114,8 @@ impl TimeOps {
         // Restore default calendar
         unsafe {
             timdef_c(
-                SET.as_ptr().cast_mut(),
-                CALENDAR.as_ptr().cast_mut(),
+                SET.as_spice_ptr(),
+                CALENDAR.as_spice_ptr(),
                 0,
                 original_cal.as_mut_ptr(),
             );

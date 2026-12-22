@@ -17,7 +17,7 @@
 //!
 //! On first use, [`CSpice::acquire()`] switches CSPICE's error action from `ABORT` to `RETURN`
 //! and sets the error device to `NULL`. Fallible CSPICE operations return an
-//! [`Error`] containing the short message, explanation,
+//! [`SpiceError`] containing the short message, explanation,
 //! long message and traceback.
 //!
 //! ## Thread safety
@@ -50,7 +50,7 @@ use crate::cell::CellOps;
 pub use crate::common::AberrationCorrection;
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;
-pub use crate::error::Error;
+pub use crate::error::{Error, SpiceError};
 use crate::gf::GfOps;
 use crate::kernel::KernelOps;
 use crate::spk::SpkOps;

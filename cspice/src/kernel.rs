@@ -1,7 +1,7 @@
 //! Functions for managing SPICE kernels.
 use crate::error::get_last_error;
-use crate::string::{c_str_from_buffer, IntoSpiceStr};
-use crate::Error;
+use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
+use crate::{Error, SpiceError};
 use cspice_sys::{furnsh_c, kclear_c, kdata_c, kinfo_c, ktotal_c, unload_c, SpiceChar};
 use std::ffi::CString;
 use std::marker::PhantomData;
@@ -13,27 +13,27 @@ impl KernelOps {
     /// Load one or more SPICE kernels into a program.
     ///
     /// See [furnsh_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/furnsh_c.html).
-    pub fn furnish(&self, file: impl IntoSpiceStr) -> Result<(), Error> {
+    pub fn furnish(&self, file: impl TryIntoSpiceStr) -> Result<(), Error> {
         unsafe {
-            furnsh_c(file.into_spice_str().as_ptr().cast_mut());
+            furnsh_c(file.into_spice_str()?.as_spice_ptr());
         };
-        get_last_error()
+        get_last_error().map_err(Error::Spice)
     }
 
     /// Unload a SPICE kernel.
     ///
     /// See [unload_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unload_c.html).
-    pub fn unload(&self, file: impl IntoSpiceStr) -> Result<(), Error> {
+    pub fn unload(&self, file: impl TryIntoSpiceStr) -> Result<(), Error> {
         unsafe {
-            unload_c(file.into_spice_str().as_ptr().cast_mut());
+            unload_c(file.into_spice_str()?.as_spice_ptr());
         };
-        get_last_error()
+        get_last_error().map_err(Error::Spice)
     }
 
     /// Unload all kernels and clear the process-wide kernel pool.
     ///
     /// See [kclear_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kclear_c.html).
-    pub fn clear(&self) -> Result<(), Error> {
+    pub fn clear(&self) -> Result<(), SpiceError> {
         unsafe { kclear_c() };
         get_last_error()
     }
@@ -42,9 +42,9 @@ impl KernelOps {
     /// such as `"ALL"`, `"TEXT"` or `"SPK CK"`.
     ///
     /// See [ktotal_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ktotal_c.html).
-    pub fn total(&self, kind: impl IntoSpiceStr) -> Result<usize, Error> {
+    pub fn total(&self, kind: impl TryIntoSpiceStr) -> Result<usize, Error> {
         let mut total = 0;
-        unsafe { ktotal_c(kind.into_spice_str().as_ptr().cast_mut(), &mut total) };
+        unsafe { ktotal_c(kind.into_spice_str()?.as_spice_ptr(), &mut total) };
         get_last_error()?;
         Ok(total as usize)
     }
@@ -52,8 +52,8 @@ impl KernelOps {
     /// Return a snapshot of loaded kernels in load order, filtered by kind.
     ///
     /// See [kdata_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kdata_c.html).
-    pub fn loaded(&self, kind: impl IntoSpiceStr) -> Result<Vec<KernelInfo>, Error> {
-        let kind = kind.into_spice_str();
+    pub fn loaded(&self, kind: impl TryIntoSpiceStr) -> Result<Vec<KernelInfo>, Error> {
+        let kind = kind.into_spice_str()?;
         let count = self.total(&*kind)?;
         let mut kernels = Vec::with_capacity(count);
         for index in 0..count {
@@ -65,7 +65,7 @@ impl KernelOps {
             unsafe {
                 kdata_c(
                     index as i32,
-                    kind.as_ptr().cast_mut(),
+                    kind.as_spice_ptr(),
                     FILE_LEN as i32,
                     TYPE_LEN as i32,
                     FILE_LEN as i32,
@@ -90,15 +90,15 @@ impl KernelOps {
     /// Look up a kernel by its filename as loaded. Returns `None` if it isn't loaded.
     ///
     /// See [kinfo_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kinfo_c.html).
-    pub fn info(&self, file: impl IntoSpiceStr) -> Result<Option<KernelInfo>, Error> {
-        let file = file.into_spice_str();
+    pub fn info(&self, file: impl TryIntoSpiceStr) -> Result<Option<KernelInfo>, Error> {
+        let file = file.into_spice_str()?;
         let mut ty = [0; TYPE_LEN];
         let mut source = [0; FILE_LEN];
         let mut handle = 0;
         let mut found = 0;
         unsafe {
             kinfo_c(
-                file.as_ptr().cast_mut(),
+                file.as_spice_ptr(),
                 TYPE_LEN as i32,
                 FILE_LEN as i32,
                 ty.as_mut_ptr(),
@@ -148,6 +148,9 @@ mod tests {
     fn test_furnish() {
         let spice = CSpice::acquire();
         let error = spice.kernels().furnish("NON_EXISTENT_FILE").unwrap_err();
-        assert_eq!(error.short_message, "SPICE(NOSUCHFILE)");
+        assert_eq!(
+            error.as_spice_error().unwrap().short_message,
+            "SPICE(NOSUCHFILE)"
+        );
     }
 }
