@@ -1,3 +1,5 @@
+use cspice::string::SpiceString;
+
 // Run in a separate process so clear() cannot invalidate the unit tests' shared kernels.
 #[test]
 fn inspect_and_clear_kernels() {
@@ -9,12 +11,12 @@ fn inspect_and_clear_kernels() {
     kernels.furnish(meta).unwrap();
     let all = kernels.loaded("ALL").unwrap();
     assert_eq!(all.len(), 3);
-    assert_eq!(all[0].file, meta);
+    assert_eq!(all[0].file, SpiceString::from(meta));
     assert_eq!(all[0].source, None);
     assert_eq!(all[1].kind, "TEXT");
     assert_eq!(all[1].handle, None);
-    assert_eq!(all[2].file, spk);
-    assert_eq!(all[2].source.as_deref(), Some(meta));
+    assert_eq!(all[2].file, SpiceString::from(spk));
+    assert_eq!(all[2].source.as_ref(), Some(&all[0].file));
     assert!(all[2].handle.is_some());
     assert_eq!(kernels.total("SPK CK").unwrap(), 1);
     assert_eq!(kernels.loaded("SPK").unwrap(), &all[2..]);

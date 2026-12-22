@@ -1,6 +1,7 @@
 //! Functions for converting between Rust strings and SPICE (C) strings.
 use cspice_sys::SpiceChar;
-use std::borrow::Cow;
+use ref_cast::RefCast;
+use std::borrow::{Borrow, Cow};
 use std::ffi::{CStr, CString};
 use std::fmt::{Debug, Display, Formatter};
 use std::ops::Deref;
@@ -8,8 +9,6 @@ use std::ops::Deref;
 /// An owned nul terminated C string that can be used as input to SPICE functions.
 ///
 /// A SpiceString can be created from a Rust &str type using [SpiceString::from].
-///
-/// [SpiceString::from_buffer] takes ownership of an existing buffer.
 #[derive(Clone, Eq, PartialEq, Hash)]
 pub struct SpiceString(pub CString);
 
@@ -38,7 +37,52 @@ impl<T: AsRef<str>> From<T> for SpiceString {
 }
 
 impl SpiceString {
-    /// Get the pointer to the SpiceString's data. Intended for use passing string input to SPICE.
+    /// Copies the bytes through the first NUL, preserving non-UTF-8 data.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the buffer contains no NUL byte.
+    #[inline]
+    pub fn from_buffer(buffer: &[SpiceChar]) -> Self {
+        SpiceStr::from_buffer(buffer).to_owned()
+    }
+}
+
+impl Deref for SpiceString {
+    type Target = SpiceStr;
+
+    fn deref(&self) -> &SpiceStr {
+        SpiceStr::from_c_str(&self.0)
+    }
+}
+
+impl Borrow<SpiceStr> for SpiceString {
+    fn borrow(&self) -> &SpiceStr {
+        self
+    }
+}
+
+/// A borrowed NUL-terminated SPICE string. Its owned counterpart is [SpiceString].
+#[repr(transparent)]
+#[derive(RefCast, Eq, PartialEq, Hash)]
+pub struct SpiceStr(CStr);
+
+impl ToOwned for SpiceStr {
+    type Owned = SpiceString;
+
+    fn to_owned(&self) -> SpiceString {
+        SpiceString(self.0.to_owned())
+    }
+}
+
+impl SpiceStr {
+    /// Borrows a C string without copying its bytes.
+    #[inline]
+    pub fn from_c_str(s: &CStr) -> &Self {
+        Self::ref_cast(s)
+    }
+
+    /// Returns a pointer for SPICE APIs that take a mutable pointer for input.
     ///
     /// # Safety
     ///
@@ -49,19 +93,6 @@ impl SpiceString {
         self.0.as_ptr() as *mut SpiceChar
     }
 
-    #[inline]
-    pub fn as_str(&self) -> Cow<'_, str> {
-        self.0.to_string_lossy()
-    }
-}
-
-/// A reference to a nul-terminated C string.
-///
-/// A SpiceStr can be created from a reference to a byte buffer using [SpiceStr::from_buffer].
-#[derive(Clone, Eq, PartialEq, Hash)]
-pub struct SpiceStr<'a>(pub &'a CStr);
-
-impl<'a> SpiceStr<'a> {
     /// Get a SpiceStr (CStr) from a buffer. Intended for reading a buffer containing a string
     /// output from SPICE.
     ///
@@ -69,10 +100,10 @@ impl<'a> SpiceStr<'a> {
     ///
     /// Panics if the buffer is not nul terminated.
     #[inline]
-    pub fn from_buffer(buffer: &'a [SpiceChar]) -> Self {
+    pub fn from_buffer(buffer: &[SpiceChar]) -> &Self {
         let u8slice =
             unsafe { std::slice::from_raw_parts(buffer.as_ptr() as *const u8, buffer.len()) };
-        Self(CStr::from_bytes_until_nul(u8slice).expect("missing nul terminator"))
+        Self::from_c_str(CStr::from_bytes_until_nul(u8slice).expect("missing nul terminator"))
     }
 
     #[inline]
@@ -81,13 +112,13 @@ impl<'a> SpiceStr<'a> {
     }
 }
 
-impl Debug for SpiceStr<'_> {
+impl Debug for SpiceStr {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "SpiceStr({})", self.as_str())
     }
 }
 
-impl Display for SpiceStr<'_> {
+impl Display for SpiceStr {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.as_str())
     }

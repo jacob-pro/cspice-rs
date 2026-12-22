@@ -1,6 +1,6 @@
 //! Functions for managing SPICE kernels.
 use crate::error::get_last_error;
-use crate::string::{SpiceStr, StringParam};
+use crate::string::{SpiceStr, SpiceString, StringParam};
 use crate::Error;
 use cspice_sys::{furnsh_c, kclear_c, kdata_c, kinfo_c, ktotal_c, unload_c, SpiceChar};
 use std::marker::PhantomData;
@@ -77,7 +77,7 @@ impl KernelOps {
             }
             get_last_error()?;
             kernels.push(KernelInfo::from_parts(
-                SpiceStr::from_buffer(&file).to_string(),
+                SpiceString::from_buffer(&file),
                 &ty,
                 &source,
                 handle,
@@ -107,7 +107,7 @@ impl KernelOps {
             );
         }
         get_last_error()?;
-        Ok((found != 0).then(|| KernelInfo::from_parts(file.to_string(), &ty, &source, handle)))
+        Ok((found != 0).then(|| KernelInfo::from_parts(file.clone(), &ty, &source, handle)))
     }
 }
 
@@ -119,22 +119,21 @@ const TYPE_LEN: usize = 9;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KernelInfo {
     /// Filename used to load the kernel.
-    pub file: String,
+    pub file: SpiceString,
     /// CSPICE kernel type, e.g. `"TEXT"`, `"META"` or `"SPK"`.
     pub kind: String,
     /// Meta-kernel that loaded this file, or `None` for a direct load.
-    pub source: Option<String>,
+    pub source: Option<SpiceString>,
     /// Binary file handle at query time. Unloading the kernel may invalidate it.
     pub handle: Option<i32>,
 }
 
 impl KernelInfo {
-    fn from_parts(file: String, ty: &[SpiceChar], source: &[SpiceChar], handle: i32) -> Self {
-        let source = SpiceStr::from_buffer(source).to_string();
+    fn from_parts(file: SpiceString, ty: &[SpiceChar], source: &[SpiceChar], handle: i32) -> Self {
         Self {
             file,
             kind: SpiceStr::from_buffer(ty).to_string(),
-            source: (!source.is_empty()).then_some(source),
+            source: (source[0] != 0).then(|| SpiceString::from_buffer(source)),
             handle: (handle != 0).then_some(handle),
         }
     }

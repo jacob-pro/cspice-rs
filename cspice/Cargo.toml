@@ -16,6 +16,7 @@ chrono = { version = "0.4.46", optional = true }
 cspice-sys = { path = "../cspice-sys", version = "1.0.5" }
 derive_more = "0.99.17"
 parking_lot = "0.12.1"
+ref-cast = "1.0"
 thiserror = "1.0.31"
 
 [dev-dependencies]
