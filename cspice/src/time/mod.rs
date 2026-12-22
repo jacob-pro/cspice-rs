@@ -99,15 +99,13 @@ impl TimeOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::load_test_data;
+    use crate::tests::cspice_with_test_data;
     use crate::time::calendar::{Gregorian, Julian, Mixed};
     use crate::time::system::{Tdb, Utc};
-    use crate::CSpice;
 
     #[test]
     fn failed_conversion_restores_default_calendar() -> Result<(), Error> {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let timestamp = "2000 JAN 01 12:00:00 TDB";
         let before = spice.time().string_to_et(timestamp)?;
         let invalid = DateTime::<Julian, _>::new(2000, 99, 99, 0, 0, 0.0, Tdb);
@@ -119,8 +117,7 @@ mod tests {
 
     #[test]
     fn negative_subhour_offset_round_trip() -> Result<(), Error> {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let offset = Utc::negative(0, 30).unwrap();
         let local = DateTime::<Gregorian, _>::new(2000, 1, 1, 11, 30, 0.0, offset);
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00 UTC")?;
@@ -134,8 +131,7 @@ mod tests {
 
     #[test]
     fn extended_years_round_trip() -> Result<(), Error> {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         for year in [-40_000, 11_000, 40_000, 1_000_000] {
             let dt = DateTime::<Gregorian, _>::new(year, 1, 1, 0, 0, 0.0, Tdb);
             let et = spice.time().date_time_to_et(dt)?;
@@ -146,8 +142,7 @@ mod tests {
 
     #[test]
     fn test_et_to_jd() -> Result<(), Error> {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         assert_eq!(
             spice.time().et_to_julian_date(Et(0.0))?,
             JulianDate::<Tdb>::new(2451545.0)
@@ -157,8 +152,7 @@ mod tests {
 
     #[test]
     fn test_jd_to_date_time() -> Result<(), Error> {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let jd = JulianDate::<Tdb>::new(1502273.5);
         let dt = spice.time().julian_date_to_date_time::<Mixed, _>(jd)?;
         assert_eq!(dt, DateTime::new(-599, 1, 1, 0, 0, 0.0, Tdb));
@@ -167,8 +161,7 @@ mod tests {
 
     #[test]
     fn test_date_time_to_jd() -> Result<(), Error> {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let jd = JulianDate::<Utc>::new(1502273.5);
         let utc = DateTime::<Mixed, _>::new(-599, 1, 1, 0, 0, 0.0, Utc::default());
         let local = DateTime::<Mixed, _>::new(-599, 1, 1, 3, 0, 0.0, Utc::positive(3, 0).unwrap());

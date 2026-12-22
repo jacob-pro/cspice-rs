@@ -169,8 +169,7 @@ impl SpkOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::load_test_data;
-    use crate::CSpice;
+    use crate::tests::cspice_with_test_data;
 
     const EPSILON: f64 = 1e-10;
     const ETS: [Et; 3] = [Et(0.0), Et(3600.0), Et(120000.0)];
@@ -215,8 +214,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkpos_test() {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (pos, lt) = spice
@@ -232,8 +230,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkez_test() {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (state, lt) = spice
@@ -252,8 +249,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkezp_test() {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (pos, lt) = spice
@@ -269,8 +265,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkezr_test() {
-        load_test_data();
-        let spice = CSpice::acquire();
+        let spice = cspice_with_test_data();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (state, lt) = spice

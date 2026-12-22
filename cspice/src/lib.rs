@@ -215,15 +215,17 @@ mod tests {
         assert!(!SPICE_LOCK.is_owned_by_current_thread());
     }
 
-    /// Load test data (once)
-    pub fn load_test_data() {
+    /// Acquire CSpice and load test data (once)
+    pub fn cspice_with_test_data<'t>() -> CSpice<'t> {
+        let spice = CSpice::acquire();
         static SPICE_INIT: Once = Once::new();
         SPICE_INIT.call_once(|| {
             let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_data");
-            CSpice::acquire()
+            spice
                 .kernels()
                 .furnish(data_dir.join("testkernel.txt").to_string_lossy())
                 .unwrap();
         });
+        spice
     }
 }
