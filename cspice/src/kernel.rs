@@ -107,7 +107,7 @@ impl KernelOps {
             );
         }
         get_last_error()?;
-        Ok((found != 0).then(|| KernelInfo::from_parts(file.clone(), &ty, &source, handle)))
+        Ok((found != 0).then(|| KernelInfo::from_parts(file.into_owned(), &ty, &source, handle)))
     }
 }
 

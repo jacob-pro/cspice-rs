@@ -146,9 +146,13 @@ pub(crate) use static_spice_str;
 /// Allows you to pass a Rust string that will automatically be converted into a nul terminated C
 /// string. Alternatively you can pass an existing &SpiceString as an argument so that the string
 /// does not need to be converted on each call.
-pub enum StringParam<'a> {
-    Ref(&'a SpiceString),
-    Owned(SpiceString),
+pub struct StringParam<'a>(Cow<'a, SpiceStr>);
+
+impl StringParam<'_> {
+    /// Returns the owned string, copying only if the argument was borrowed.
+    pub fn into_owned(self) -> SpiceString {
+        self.0.into_owned()
+    }
 }
 
 impl<S: AsRef<str>> From<S> for StringParam<'_> {
@@ -156,29 +160,32 @@ impl<S: AsRef<str>> From<S> for StringParam<'_> {
     ///
     /// Panics if the Rust string contains a NUL byte (`\0`), even at the end.
     fn from(s: S) -> Self {
-        StringParam::Owned(SpiceString::from(s))
+        Self(Cow::Owned(SpiceString::from(s)))
+    }
+}
+
+impl<'a> From<&'a SpiceStr> for StringParam<'a> {
+    fn from(s: &'a SpiceStr) -> Self {
+        Self(Cow::Borrowed(s))
     }
 }
 
 impl<'a> From<&'a SpiceString> for StringParam<'a> {
     fn from(s: &'a SpiceString) -> Self {
-        StringParam::Ref(s)
+        Self(Cow::Borrowed(s))
     }
 }
 
 impl From<SpiceString> for StringParam<'_> {
     fn from(s: SpiceString) -> Self {
-        StringParam::Owned(s)
+        Self(Cow::Owned(s))
     }
 }
 
 impl Deref for StringParam<'_> {
-    type Target = SpiceString;
+    type Target = SpiceStr;
 
     fn deref(&self) -> &Self::Target {
-        match &self {
-            StringParam::Ref(r) => r,
-            StringParam::Owned(o) => o,
-        }
+        &self.0
     }
 }
