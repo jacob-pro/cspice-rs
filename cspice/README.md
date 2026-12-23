@@ -41,20 +41,23 @@ cd cspice/test_data
 cargo run -p cspice --example moon --features downloadcspice
 ```
 
-## Supported operations
-
-- Load and unload kernels.
-- Query positions and states by body name or NAIF ID with aberration corrections.
-- Convert between ephemeris time, strings, calendar dates and Julian dates.
-  Enable the `chrono` feature for conversions with [chrono](https://docs.rs/chrono).
-- Convert coordinates and calculate angular separation between vectors.
-- Perform interval arithmetic with SPICE cells and windows.
-- Search for angular separation events with the geometry finder.
-
-Fallible operations return a Rust `Result` with CSPICE error details.
+See the [coverage tracker](./coverage_tracker.md) for currently supported functions.
+Issues and/or pull requests are welcomed for missing features.
 
 ## Thread safety
 
 CSPICE stores state globally. `CSpice::acquire()` holds a process-wide lock until the
 last handle on the current thread is dropped. Keep a handle in scope if you also call
 [cspice-sys](https://docs.rs/cspice-sys) directly so those calls share the same lock.
+
+## Error handling
+
+On first use, `CSpice::acquire()` configures CSPICE to return on errors. 
+All fallible operations return a Rust `Result`, where CSPICE error information is collected in a
+`SpiceError`.
+
+## Optional features
+
+| Feature | Description |
+| --- | --- |
+| `chrono` | Enables time conversions between CSPICE and [chrono](https://docs.rs/chrono) types. |
