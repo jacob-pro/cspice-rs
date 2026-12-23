@@ -12,7 +12,7 @@ to download CSPICE during the build.
 
 ```toml
 [dependencies]
-cspice = { version = "0.2", features = ["downloadcspice"] }
+cspice = { version = "0.3", features = ["downloadcspice"] }
 ```
 
 For supported platforms, local installations and cross-compilation, see the

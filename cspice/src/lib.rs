@@ -89,7 +89,7 @@ impl<'t> CSpice<'t> {
             spk_ops: SpkOps(PhantomData),
             time_ops: TimeOps(PhantomData),
             vector_ops: VectorOps(PhantomData),
-            window_ops: WindowOps(PhantomData),
+            window_ops: WindowOps(CellOps(PhantomData)),
         }
     }
 

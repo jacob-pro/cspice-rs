@@ -591,36 +591,36 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Implemented — [`CellOps::append_char`](src/cell.rs#L168) |
-| [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Implemented — [`CellOps::append_double`](src/cell.rs#L148) |
-| [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Implemented — [`CellOps::append_int`](src/cell.rs#L160) |
-| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`CellOps::get_cardinality`](src/cell.rs#L127) |
-| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`CellOps::copy`](src/cell.rs#L136) |
-| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`CellOps::set_cardinality`](src/cell.rs#L106) |
-| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`CellOps::get_size`](src/cell.rs#L118) |
+| [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Implemented — [`CellOps::append_char`](src/cell.rs#L176) |
+| [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Implemented — [`CellOps::append_double`](src/cell.rs#L156) |
+| [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Implemented — [`CellOps::append_int`](src/cell.rs#L168) |
+| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`CellOps::get_cardinality`](src/cell.rs#L135) |
+| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`CellOps::copy`](src/cell.rs#L144) |
+| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`CellOps::set_cardinality`](src/cell.rs#L114) |
+| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`CellOps::get_size`](src/cell.rs#L126) |
 | [`ssize_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ssize_c.html) | Unplanned - not required|
 
 ## Windows
 
 | C function | Status |
 | --- | --- |
-| [`wncard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html) | Implemented — [`WindowOps::cardinality`](src/window.rs#L75) |
-| [`wncomd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncomd_c.html) | Implemented — [`WindowOps::complement`](src/window.rs#L84) |
-| [`wncond_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncond_c.html) | Implemented — [`WindowOps::contract`](src/window.rs#L98) |
-| [`wndifd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wndifd_c.html) | Implemented — [`WindowOps::difference`](src/window.rs#L111) |
-| [`wnelmd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnelmd_c.html) | Implemented — [`WindowOps::contains_element`](src/window.rs#L130) |
-| [`wnexpd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnexpd_c.html) | Implemented — [`WindowOps::expand`](src/window.rs#L143) |
-| [`wnextd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html) | Implemented — [`WindowOps::extract`](src/window.rs#L156) |
-| [`wnfetd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html) | Implemented — [`WindowOps::interval`](src/window.rs#L164) |
-| [`wnfild_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html) | Implemented — [`WindowOps::fill`](src/window.rs#L180) |
-| [`wnfltd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html) | Implemented — [`WindowOps::filter`](src/window.rs#L188) |
-| [`wnincd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnincd_c.html) | Implemented — [`WindowOps::contains_interval`](src/window.rs#L202) |
-| [`wninsd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wninsd_c.html) | Implemented — [`WindowOps::insert_interval`](src/window.rs#L216) |
-| [`wnintd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnintd_c.html) | Implemented — [`WindowOps::intersect`](src/window.rs#L229) |
-| [`wnreld_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnreld_c.html) | Implemented — [`WindowOps::compare`](src/window.rs#L248) |
-| [`wnsumd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html) | Implemented — [`WindowOps::summarize`](src/window.rs#L268) |
-| [`wnunid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnunid_c.html) | Implemented — [`WindowOps::union`](src/window.rs#L294) |
-| [`wnvald_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html) | Implemented — [`WindowOps::validate`](src/window.rs#L313) |
+| [`wncard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html) | Implemented — [`WindowOps::cardinality`](src/window.rs#L116) |
+| [`wncomd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncomd_c.html) | Implemented — [`WindowOps::complement`](src/window.rs#L125) |
+| [`wncond_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncond_c.html) | Implemented — [`WindowOps::contract`](src/window.rs#L139) |
+| [`wndifd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wndifd_c.html) | Implemented — [`WindowOps::difference`](src/window.rs#L152) |
+| [`wnelmd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnelmd_c.html) | Implemented — [`WindowOps::contains_element`](src/window.rs#L171) |
+| [`wnexpd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnexpd_c.html) | Implemented — [`WindowOps::expand`](src/window.rs#L184) |
+| [`wnextd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html) | Implemented — [`WindowOps::extract`](src/window.rs#L197) |
+| [`wnfetd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html) | Implemented — [`WindowOps::interval`](src/window.rs#L205) |
+| [`wnfild_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html) | Implemented — [`WindowOps::fill`](src/window.rs#L221) |
+| [`wnfltd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html) | Implemented — [`WindowOps::filter`](src/window.rs#L229) |
+| [`wnincd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnincd_c.html) | Implemented — [`WindowOps::contains_interval`](src/window.rs#L243) |
+| [`wninsd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wninsd_c.html) | Implemented — [`WindowOps::insert_interval`](src/window.rs#L257) |
+| [`wnintd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnintd_c.html) | Implemented — [`WindowOps::intersect`](src/window.rs#L270) |
+| [`wnreld_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnreld_c.html) | Implemented — [`WindowOps::compare`](src/window.rs#L289) |
+| [`wnsumd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html) | Implemented — [`WindowOps::summarize`](src/window.rs#L309) |
+| [`wnunid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnunid_c.html) | Implemented — [`WindowOps::union`](src/window.rs#L335) |
+| [`wnvald_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html) | Implemented — [`WindowOps::validate`](src/window.rs#L355) |
 
 ## Arrays, sorting and searching
 

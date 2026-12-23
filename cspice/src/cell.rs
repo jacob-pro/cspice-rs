@@ -32,6 +32,10 @@ impl<T: CellType> Cell<T> {
 }
 
 impl Cell<SpiceDouble> {
+    pub(crate) fn capacity(&self) -> usize {
+        self.cell.size as usize
+    }
+
     /// Creates a SPICEDOUBLE_CELL
     ///
     /// See [Declaring and Initializing Cells](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/cells.html#Declaring%20and%20Initializing%20Cells)

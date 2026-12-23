@@ -1,5 +1,5 @@
 //! Operations on SPICE windows.
-use crate::cell::Cell;
+use crate::cell::{Cell, CellOps};
 use crate::error::get_last_error;
 use crate::string::CStrExt;
 use crate::SpiceError;
@@ -8,7 +8,6 @@ use cspice_sys::{
     wnfltd_c, wnincd_c, wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceBoolean,
     SpiceChar, SpiceDouble, SpiceInt, SPICETRUE,
 };
-use std::marker::PhantomData;
 
 /// Relation to test between two windows with [WindowOps::compare].
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -63,12 +62,45 @@ pub struct WindowSummary {
     pub longest_interval_index: usize,
 }
 
-pub type Window = Cell<SpiceDouble>;
+/// A collection of disjoint intervals. Use [WindowOps::validate] to turn
+/// a double cell containing endpoint pairs into a window.
+pub struct Window(Cell<SpiceDouble>);
+
+impl Window {
+    /// Create an empty window with space for `capacity` intervals.
+    pub fn new(capacity: usize) -> Self {
+        Self(Cell::new_double(capacity * 2))
+    }
+
+    /// Return the maximum number of intervals this window can hold.
+    pub fn capacity(&self) -> usize {
+        self.0.capacity() / 2
+    }
+
+    pub(crate) fn as_mut_cell(&mut self) -> *mut cspice_sys::SpiceCell {
+        self.0.as_mut_cell()
+    }
+}
 
 /// Window operations available through [`crate::CSpice::windows`].
-pub struct WindowOps(pub(crate) PhantomData<*mut ()>);
+pub struct WindowOps(pub(crate) CellOps);
 
 impl WindowOps {
+    /// Remove all intervals without changing the window's capacity.
+    pub fn clear(&self, window: &mut Window) -> Result<(), SpiceError> {
+        self.0.set_cardinality(&mut window.0, 0)
+    }
+
+    /// Replace the intervals in `dest` with those in `source`, reusing its storage.
+    pub fn copy(&self, source: &mut Window, dest: &mut Window) -> Result<(), SpiceError> {
+        if let Err(error) = self.0.copy(&mut source.0, &mut dest.0) {
+            // CSPICE may have copied a partial interval before reporting overflow.
+            self.clear(dest)?;
+            return Err(error);
+        }
+        Ok(())
+    }
+
     /// Return the cardinality (number of intervals) of a double precision window.
     ///
     /// See [wncard_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html).
@@ -307,12 +339,15 @@ impl WindowOps {
         get_last_error()
     }
 
-    /// Form a valid double precision window from the contents of a window array.
+    /// Consume a double cell of consecutive endpoint pairs, sorting intervals
+    /// and merging overlaps. An unmatched endpoint or reversed pair is an error.
     ///
     /// See [wnvald_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html).
-    pub fn validate(&self, window: &mut Window, size: usize, n: usize) -> Result<(), SpiceError> {
-        unsafe { wnvald_c(size as SpiceInt, n as SpiceInt, window.as_mut_cell()) };
-        get_last_error()
+    pub fn validate(&self, mut cell: Cell<SpiceDouble>) -> Result<Window, SpiceError> {
+        let raw = cell.as_mut_cell();
+        unsafe { wnvald_c((*raw).size, (*raw).card, raw) };
+        get_last_error()?;
+        Ok(Window(cell))
     }
 }
 
@@ -322,13 +357,69 @@ mod tests {
     use crate::CSpice;
 
     #[test]
+    fn validate_rejects_unpaired_endpoints() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut cell = Cell::new_double(2);
+        spice.cells().append_double(&mut cell, 1.0)?;
+        assert!(spice.windows().validate(cell).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn validate_merges_intervals_and_retains_capacity() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut cell = Cell::new_double(6);
+        for endpoint in [2.0, 4.0, 1.0, 3.0] {
+            spice.cells().append_double(&mut cell, endpoint)?;
+        }
+        let mut window = spice.windows().validate(cell)?;
+        assert_eq!(window.capacity(), 3);
+        assert_eq!(spice.windows().interval(&mut window, 0)?, (1.0, 4.0));
+        spice.windows().insert_interval(&mut window, 5.0, 6.0)?;
+        spice.windows().insert_interval(&mut window, 7.0, 8.0)?;
+        assert_eq!(spice.windows().cardinality(&mut window)?, 3);
+        Ok(())
+    }
+
+    #[test]
+    fn copy_and_clear_reuse_storage() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut source = Window::new(1);
+        let mut dest = Window::new(2);
+        spice.windows().insert_interval(&mut source, 1.0, 2.0)?;
+        spice.windows().insert_interval(&mut dest, 3.0, 4.0)?;
+        spice.windows().copy(&mut source, &mut dest)?;
+        spice.windows().clear(&mut source)?;
+        assert_eq!(source.capacity(), 1);
+        assert_eq!(spice.windows().cardinality(&mut source)?, 0);
+        assert_eq!(dest.capacity(), 2);
+        assert_eq!(spice.windows().cardinality(&mut dest)?, 1);
+        assert_eq!(spice.windows().interval(&mut dest, 0)?, (1.0, 2.0));
+        Ok(())
+    }
+
+    #[test]
+    fn failed_copy_leaves_destination_empty_and_reusable() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut source = Window::new(2);
+        spice.windows().insert_interval(&mut source, 1.0, 2.0)?;
+        spice.windows().insert_interval(&mut source, 3.0, 4.0)?;
+        let mut dest = spice.windows().validate(Cell::new_double(3))?;
+        assert_eq!(dest.capacity(), 1);
+        assert!(spice.windows().copy(&mut source, &mut dest).is_err());
+        assert_eq!(spice.windows().cardinality(&mut dest)?, 0);
+        spice.windows().insert_interval(&mut dest, 5.0, 6.0)?;
+        assert_eq!(spice.windows().interval(&mut dest, 0)?, (5.0, 6.0));
+        Ok(())
+    }
+
+    #[test]
     fn window_operations() -> Result<(), SpiceError> {
         let spice = CSpice::acquire();
-        let ops = spice.windows();
-        let mut window = Window::new_double(4);
-        ops.insert_interval(&mut window, 1.0, 2.0)?;
-        assert_eq!(ops.cardinality(&mut window)?, 1);
-        assert_eq!(ops.interval(&mut window, 0)?, (1.0, 2.0));
+        let mut window = Window::new(4);
+        spice.windows().insert_interval(&mut window, 1.0, 2.0)?;
+        assert_eq!(spice.windows().cardinality(&mut window)?, 1);
+        assert_eq!(spice.windows().interval(&mut window, 0)?, (1.0, 2.0));
         Ok(())
     }
 }
