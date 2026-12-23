@@ -1,6 +1,5 @@
 # cspice-sys
 
-[![Build](https://github.com/jacob-pro/cspice-rs/actions/workflows/rust.yml/badge.svg)](https://github.com/jacob-pro/cspice-rs/actions)
 [![crates.io](https://img.shields.io/crates/v/cspice-sys.svg)](https://crates.io/crates/cspice-sys)
 [![docs.rs](https://docs.rs/cspice-sys/badge.svg)](https://docs.rs/cspice-sys/latest/cspice_sys/)
 
@@ -12,28 +11,32 @@ Read the [official CSPICE documentation online](https://naif.jpl.nasa.gov/pub/na
 
 ## Installation
 
-Firstly, you must have [Clang](https://releases.llvm.org/download.html) installed and on your `PATH` to be able to generate 
-the bindings.
+[bindgen](https://github.com/rust-lang/rust-bindgen) requires [libclang](https://clang.llvm.org/)
+to generate bindings at build time. Supply the native CSPICE library using either method below.
 
-Enable the `downloadcspice` feature on the crate to automatically download CSPICE from NAIF servers
-when this crate is built. Be aware that this will increase build time and require an internet connection on every clean build.
+### Automatic download
 
-You can also download CSPICE and tell this crate about where to find it manually:
-First install the CSPICE toolkit by downloading and extracting the appropriate archive from 
-[here](https://naif.jpl.nasa.gov/naif/toolkit_C.html).
+Enable `downloadcspice` to fetch a prebuilt toolkit from NAIF on 64-bit Linux, macOS or
+Windows. Clean builds require internet access.
 
-Then, set the `CSPICE_DIR` environment variable to point to the extracted `cspice` directory (which should contain
-the `include` and `lib` directories).
+```toml
+[dependencies]
+cspice-sys = { version = "1", features = ["downloadcspice"] }
+```
+
+### Local installation
+
+Extract the [CSPICE toolkit](https://naif.jpl.nasa.gov/naif/toolkit_C.html) and set
+the `CSPICE_DIR` environment variable to point to this directory.
 
 **WARNING**: On Unix like systems you will likely need to rename `lib/cspice.a` to `lib/libcspice.a` so that it can be
 successfully linked.
 
-Also see the [GitHub workflow](../.github/workflows/rust.yml) for examples on how to set this up.
+See the [GitHub workflow](https://github.com/jacob-pro/cspice-rs/blob/master/.github/workflows/rust.yml)
+for setup examples.
 
-## Cross Compilation
+## Cross-compilation
 
-You can use the `CSPICE_CLANG_TARGET` environment variable to override the `--target` parameter for Clang (when 
-generating bindings).
-
-You can use the `CSPICE_CLANG_ROOT` environment variable to override the `--sysroot` parameter for Clang (when 
-generating bindings).
+Set `CSPICE_DIR` to a toolkit built for the target platform. To override Clang’s
+arguments during binding generation, set `CSPICE_CLANG_TARGET` for `--target` and
+`CSPICE_CLANG_ROOT` for `--sysroot`.
