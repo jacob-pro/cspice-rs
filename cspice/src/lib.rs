@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! ## Getting started
 //!
 //! Acquire a [`CSpice`] handle to access each subsystem:

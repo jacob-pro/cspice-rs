@@ -1,6 +1,6 @@
 [package]
 name = "cspice"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "Safe wrapper around the NAIF CSPICE toolkit"
 license = "LGPL-3.0"

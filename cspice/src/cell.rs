@@ -77,7 +77,11 @@ impl Cell<SpiceChar> {
     /// Creates a SPICECHAR_CELL
     ///
     /// See [Character Cells](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/cells.html#Character%20Cells)
-    pub fn new_char(size: usize, length: usize) -> Self {
+    pub fn new_char(size: usize, string_length: usize) -> Self {
+        // Allow 1 byte for the nul terminator
+        let length = string_length
+            .checked_add(1)
+            .expect("string length too long");
         let data_len = (SPICE_CELL_CTRLSZ as usize + size) * length;
         let start_index = SPICE_CELL_CTRLSZ as usize * length;
         let mut data = vec![0; data_len];
@@ -181,15 +185,68 @@ mod tests {
     use crate::CSpice;
 
     #[test]
-    fn cell_operations() -> Result<(), Error> {
+    fn char_cell_operations() -> Result<(), Error> {
         let spice = CSpice::acquire();
-        let ops = spice.cells();
-        let mut cell = Cell::new_int(4);
-        ops.append_int(&mut cell, 7)?;
-        assert_eq!(ops.get_size(&mut cell)?, 4);
-        assert_eq!(ops.get_cardinality(&mut cell)?, 1);
-        ops.set_cardinality(&mut cell, 0)?;
-        assert_eq!(ops.get_cardinality(&mut cell)?, 0);
+        let mut empty = Cell::new_char(1, 0);
+        spice.cells().append_char(&mut empty, "")?;
+        assert_eq!(spice.cells().get_cardinality(&mut empty)?, 1);
+
+        let mut cell = Cell::new_char(2, 8);
+        let mut copy = Cell::new_char(2, 8);
+        assert_eq!(spice.cells().get_size(&mut cell)?, 2);
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 0);
+
+        spice.cells().append_char(&mut cell, "MERCURY1")?;
+        spice.cells().append_char(&mut cell, "MERCURY2")?;
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 2);
+
+        spice.cells().copy(&mut cell, &mut copy)?;
+        spice.cells().set_cardinality(&mut cell, 0)?;
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 0);
+        assert_eq!(spice.cells().get_cardinality(&mut copy)?, 2);
+        assert!(copy
+            .data
+            .ends_with(&b"MERCURY1\0MERCURY2\0".map(|b| b as SpiceChar)));
+        Ok(())
+    }
+
+    #[test]
+    fn int_cell_operations() -> Result<(), Error> {
+        let spice = CSpice::acquire();
+        let mut cell = Cell::new_int(2);
+        let mut copy = Cell::new_int(2);
+        assert_eq!(spice.cells().get_size(&mut cell)?, 2);
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 0);
+
+        spice.cells().append_int(&mut cell, -7)?;
+        spice.cells().append_int(&mut cell, 12)?;
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 2);
+
+        spice.cells().copy(&mut cell, &mut copy)?;
+        spice.cells().set_cardinality(&mut cell, 0)?;
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 0);
+        assert_eq!(spice.cells().get_cardinality(&mut copy)?, 2);
+        assert!(copy.data.ends_with(&[-7, 12]));
+        Ok(())
+    }
+
+    #[test]
+    fn double_cell_operations() -> Result<(), Error> {
+        let spice = CSpice::acquire();
+        let mut cell = Cell::new_double(2);
+        let mut copy = Cell::new_double(2);
+        assert_eq!(spice.cells().get_size(&mut cell)?, 2);
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 0);
+
+        spice.cells().append_double(&mut cell, -1.5)?;
+        spice.cells().append_double(&mut cell, 2.25)?;
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 2);
+
+        spice.cells().copy(&mut cell, &mut copy)?;
+        spice.cells().set_cardinality(&mut cell, 0)?;
+        assert_eq!(spice.cells().get_cardinality(&mut cell)?, 0);
+        assert_eq!(spice.cells().get_cardinality(&mut copy)?, 2);
+        assert!(copy.data.ends_with(&[-1.5, 2.25]));
         Ok(())
     }
 }
