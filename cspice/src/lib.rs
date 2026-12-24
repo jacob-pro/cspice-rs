@@ -34,26 +34,27 @@
 //! Call the unsafe [`CSpice::initialize()`] once before the first [`CSpice::acquire_unchecked()`].
 //! You must prevent concurrent access during initialization and for the lifetime of each
 //! unchecked handle, including access through the safe API.
-pub mod cell;
 pub mod coordinates;
 pub mod gf;
 pub mod kernel;
+pub mod set;
 pub mod spk;
 pub mod string;
 pub mod time;
 pub mod vector;
 pub mod window;
 
+mod cell;
 mod common;
 mod error;
 
-use crate::cell::CellOps;
 pub use crate::common::AberrationCorrection;
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;
 pub use crate::error::{Error, SpiceError};
 use crate::gf::GfOps;
 use crate::kernel::KernelOps;
+use crate::set::SetOps;
 use crate::spk::SpkOps;
 use crate::time::TimeOps;
 use crate::vector::VectorOps;
@@ -68,10 +69,10 @@ static SPICE_LOCK: ReentrantMutex<Cell<bool>> = ReentrantMutex::new(Cell::new(fa
 /// A handle to the process-wide CSPICE toolkit.
 pub struct CSpice<'t> {
     _guard: Option<ReentrantMutexGuard<'t, Cell<bool>>>,
-    cell_ops: CellOps,
     coordinate_ops: CoordinateOps,
     gf_ops: GfOps,
     kernel_ops: KernelOps,
+    set_ops: SetOps,
     spk_ops: SpkOps,
     time_ops: TimeOps,
     vector_ops: VectorOps,
@@ -82,14 +83,14 @@ impl<'t> CSpice<'t> {
     fn new(guard: Option<ReentrantMutexGuard<'t, Cell<bool>>>) -> Self {
         Self {
             _guard: guard,
-            cell_ops: CellOps(PhantomData),
             coordinate_ops: CoordinateOps(PhantomData),
             gf_ops: GfOps(PhantomData),
             kernel_ops: KernelOps(PhantomData),
+            set_ops: SetOps(PhantomData),
             spk_ops: SpkOps(PhantomData),
             time_ops: TimeOps(PhantomData),
             vector_ops: VectorOps(PhantomData),
-            window_ops: WindowOps(CellOps(PhantomData)),
+            window_ops: WindowOps(PhantomData),
         }
     }
 
@@ -129,12 +130,6 @@ impl<'t> CSpice<'t> {
         Self::new(None)
     }
 
-    /// Operations for inspecting, copying and modifying CSPICE cells.
-    #[inline]
-    pub fn cells(&self) -> &CellOps {
-        &self.cell_ops
-    }
-
     /// Conversions between coordinate systems.
     #[inline]
     pub fn coordinates(&self) -> &CoordinateOps {
@@ -151,6 +146,12 @@ impl<'t> CSpice<'t> {
     #[inline]
     pub fn kernels(&self) -> &KernelOps {
         &self.kernel_ops
+    }
+
+    /// Operations on integer sets.
+    #[inline]
+    pub fn sets(&self) -> &SetOps {
+        &self.set_ops
     }
 
     /// Operations for the Spacecraft and Planet Ephemeris (SPK) subsystem of SPICE.
@@ -181,7 +182,7 @@ impl<'t> CSpice<'t> {
 #[cfg(test)]
 mod tests {
     use super::{
-        CSpice, CellOps, CoordinateOps, GfOps, KernelOps, SpkOps, TimeOps, VectorOps, WindowOps,
+        CSpice, CoordinateOps, GfOps, KernelOps, SetOps, SpkOps, TimeOps, VectorOps, WindowOps,
         SPICE_LOCK,
     };
     use static_assertions::assert_not_impl_any;
@@ -190,10 +191,10 @@ mod tests {
     use std::thread;
 
     assert_not_impl_any!(CSpice<'static>: Send, Sync);
-    assert_not_impl_any!(CellOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(CoordinateOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(GfOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(KernelOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(SetOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(SpkOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(TimeOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(VectorOps: Send, Sync, Copy, Clone, Default);

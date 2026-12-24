@@ -1,8 +1,8 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **43** have public Rust wrappers, **6** are used only by internal error handlers, **601** are unimplemented, and **1** is unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **41** have public Rust wrappers, **6** are used only by internal error handlers, **582** are unimplemented, and **22** are unplanned.
 
-Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations.
+Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
 ## SPK — Ephemerides
 
@@ -442,26 +442,28 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 ## Sets
 
+`Set` holds sorted, unique integer IDs returned by CSPICE. Use `Set::as_slice()` to read them and Rust collections to combine or filter them.
+
 | C function | Status |
 | --- | --- |
-| [`diff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/diff_c.html) | Unimplemented |
-| [`elemc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemc_c.html) | Unimplemented |
-| [`elemd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemd_c.html) | Unimplemented |
-| [`elemi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html) | Unimplemented |
-| [`insrtc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtc_c.html) | Unimplemented |
-| [`insrtd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtd_c.html) | Unimplemented |
-| [`insrti_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrti_c.html) | Unimplemented |
-| [`inter_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/inter_c.html) | Unimplemented |
-| [`ordc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ordc_c.html) | Unimplemented |
-| [`ordd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ordd_c.html) | Unimplemented |
-| [`ordi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ordi_c.html) | Unimplemented |
-| [`removc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/removc_c.html) | Unimplemented |
-| [`removd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/removd_c.html) | Unimplemented |
-| [`removi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/removi_c.html) | Unimplemented |
-| [`sdiff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sdiff_c.html) | Unimplemented |
-| [`set_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/set_c.html) | Unimplemented |
-| [`union_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/union_c.html) | Unimplemented |
-| [`valid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/valid_c.html) | Unimplemented |
+| [`diff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/diff_c.html) | Unplanned — use Rust collections for set operations |
+| [`elemc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemc_c.html) | Unplanned — requires character sets |
+| [`elemd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemd_c.html) | Unplanned — requires double-precision sets |
+| [`elemi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html) | Implemented — [`SetOps::contains`](src/set.rs#L45) |
+| [`insrtc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtc_c.html) | Unplanned — requires character sets |
+| [`insrtd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtd_c.html) | Unplanned — requires double-precision sets |
+| [`insrti_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrti_c.html) | Unplanned — CSPICE populates integer sets as output buffers |
+| [`inter_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/inter_c.html) | Unplanned — use Rust collections for set operations |
+| [`ordc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ordc_c.html) | Unplanned — requires character sets |
+| [`ordd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ordd_c.html) | Unplanned — requires double-precision sets |
+| [`ordi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ordi_c.html) | Unplanned — use binary search on `Set::as_slice()` |
+| [`removc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/removc_c.html) | Unplanned — requires character sets |
+| [`removd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/removd_c.html) | Unplanned — requires double-precision sets |
+| [`removi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/removi_c.html) | Unplanned — CSPICE populates integer sets as output buffers |
+| [`sdiff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sdiff_c.html) | Unplanned — use Rust collections for set operations |
+| [`set_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/set_c.html) | Unplanned — use Rust collections for set operations |
+| [`union_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/union_c.html) | Unplanned — use Rust collections for set operations |
+| [`valid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/valid_c.html) | Unplanned — only CSPICE creates populated sets |
 
 ## Vectors and state vectors
 
@@ -591,36 +593,36 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Implemented — [`CellOps::append_char`](src/cell.rs#L180) |
-| [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Implemented — [`CellOps::append_double`](src/cell.rs#L160) |
-| [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Implemented — [`CellOps::append_int`](src/cell.rs#L172) |
-| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`Cell::cardinality`](src/cell.rs#L39) |
-| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`CellOps::copy`](src/cell.rs#L148) |
-| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`CellOps::set_cardinality`](src/cell.rs#L134) |
-| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`Cell::capacity`](src/cell.rs#L34) |
-| [`ssize_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ssize_c.html) | Unplanned - not required|
+| [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Unplanned — requires character cells |
+| [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Unplanned — generic cells are internal |
+| [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Unplanned — generic cells are internal |
+| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`Set::cardinality`](src/set.rs#L23) |
+| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`SetOps::copy`](src/set.rs#L63), [`WindowOps::copy`](src/window.rs#L131) |
+| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`SetOps::clear`](src/set.rs#L52), [`WindowOps::clear`](src/window.rs#L120) |
+| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`Set::capacity`](src/set.rs#L18), [`Window::capacity`](src/window.rs#L81) |
+| [`ssize_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ssize_c.html) | Unplanned — constructors fix capacity at allocation |
 
 ## Windows
 
 | C function | Status |
 | --- | --- |
-| [`wncard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html) | Implemented — [`WindowOps::cardinality`](src/window.rs#L108) |
-| [`wncomd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncomd_c.html) | Implemented — [`WindowOps::complement`](src/window.rs#L117) |
-| [`wncond_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncond_c.html) | Implemented — [`WindowOps::contract`](src/window.rs#L131) |
-| [`wndifd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wndifd_c.html) | Implemented — [`WindowOps::difference`](src/window.rs#L144) |
-| [`wnelmd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnelmd_c.html) | Implemented — [`WindowOps::contains_element`](src/window.rs#L163) |
-| [`wnexpd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnexpd_c.html) | Implemented — [`WindowOps::expand`](src/window.rs#L176) |
-| [`wnextd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html) | Implemented — [`WindowOps::extract`](src/window.rs#L189) |
-| [`wnfetd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html) | Implemented — [`WindowOps::interval`](src/window.rs#L197) |
-| [`wnfild_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html) | Implemented — [`WindowOps::fill`](src/window.rs#L213) |
-| [`wnfltd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html) | Implemented — [`WindowOps::filter`](src/window.rs#L221) |
-| [`wnincd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnincd_c.html) | Implemented — [`WindowOps::contains_interval`](src/window.rs#L235) |
-| [`wninsd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wninsd_c.html) | Implemented — [`WindowOps::insert_interval`](src/window.rs#L249) |
-| [`wnintd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnintd_c.html) | Implemented — [`WindowOps::intersect`](src/window.rs#L262) |
-| [`wnreld_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnreld_c.html) | Implemented — [`WindowOps::compare`](src/window.rs#L281) |
-| [`wnsumd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html) | Implemented — [`WindowOps::summarize`](src/window.rs#L301) |
-| [`wnunid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnunid_c.html) | Implemented — [`WindowOps::union`](src/window.rs#L327) |
-| [`wnvald_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html) | Implemented — [`WindowOps::validate`](src/window.rs#L347) |
+| [`wncard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html) | Implemented — [`Window::cardinality`](src/window.rs#L86) |
+| [`wncomd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncomd_c.html) | Implemented — [`WindowOps::complement`](src/window.rs#L139) |
+| [`wncond_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncond_c.html) | Implemented — [`WindowOps::contract`](src/window.rs#L153) |
+| [`wndifd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wndifd_c.html) | Implemented — [`WindowOps::difference`](src/window.rs#L166) |
+| [`wnelmd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnelmd_c.html) | Implemented — [`WindowOps::contains_element`](src/window.rs#L185) |
+| [`wnexpd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnexpd_c.html) | Implemented — [`WindowOps::expand`](src/window.rs#L198) |
+| [`wnextd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnextd_c.html) | Implemented — [`WindowOps::extract`](src/window.rs#L211) |
+| [`wnfetd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html) | Implemented — [`Window::get`](src/window.rs#L101) |
+| [`wnfild_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html) | Implemented — [`WindowOps::fill`](src/window.rs#L219) |
+| [`wnfltd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfltd_c.html) | Implemented — [`WindowOps::filter`](src/window.rs#L227) |
+| [`wnincd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnincd_c.html) | Implemented — [`WindowOps::contains_interval`](src/window.rs#L241) |
+| [`wninsd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wninsd_c.html) | Implemented — [`WindowOps::insert_interval`](src/window.rs#L255) |
+| [`wnintd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnintd_c.html) | Implemented — [`WindowOps::intersect`](src/window.rs#L268) |
+| [`wnreld_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnreld_c.html) | Implemented — [`WindowOps::compare`](src/window.rs#L287) |
+| [`wnsumd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnsumd_c.html) | Implemented — [`WindowOps::summarize`](src/window.rs#L307) |
+| [`wnunid_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnunid_c.html) | Implemented — [`WindowOps::union`](src/window.rs#L333) |
+| [`wnvald_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html) | Implemented — [`WindowOps::from_intervals`](src/window.rs#L369) |
 
 ## Arrays, sorting and searching
 
@@ -675,7 +677,7 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`lcase_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lcase_c.html) | Unimplemented |
 | [`lparse_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lparse_c.html) | Unimplemented |
 | [`lparsm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lparsm_c.html) | Unimplemented |
-| [`lparss_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lparss_c.html) | Unimplemented |
+| [`lparss_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lparss_c.html) | Unplanned — requires character sets |
 | [`lx4dec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lx4dec_c.html) | Unimplemented |
 | [`lx4num_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lx4num_c.html) | Unimplemented |
 | [`lx4sgn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lx4sgn_c.html) | Unimplemented |
