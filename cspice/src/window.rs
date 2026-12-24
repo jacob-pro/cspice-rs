@@ -1,12 +1,15 @@
 //! Operations on SPICE windows.
+//!
+//! If a CSPICE operation returns a [`SpiceError`], the contents of its output window
+//! are unspecified. Use [`WindowOps::clear`] before reusing that window.
 use crate::cell::Cell;
 use crate::error::get_last_error;
 use crate::string::CStrExt;
-use crate::SpiceError;
+use crate::{DestinationTooSmall, SpiceError};
 use cspice_sys::{
-    wncard_c, wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfetd_c, wnfild_c,
-    wnfltd_c, wnincd_c, wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceBoolean,
-    SpiceChar, SpiceDouble, SpiceInt, SPICETRUE,
+    wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfild_c, wnfltd_c, wnincd_c,
+    wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceBoolean, SpiceChar,
+    SpiceDouble, SPICETRUE,
 };
 use std::marker::PhantomData;
 
@@ -59,23 +62,79 @@ pub struct WindowSummary {
     pub total_measure_of_intervals: SpiceDouble,
     pub average_measure: SpiceDouble,
     pub standard_deviation: SpiceDouble,
-    pub shortest_interval_index: usize,
-    pub longest_interval_index: usize,
+    /// Zero-based index of the first shortest interval, or `None` for an empty window.
+    pub shortest_interval_index: Option<usize>,
+    /// Zero-based index of the first longest interval, or `None` for an empty window.
+    pub longest_interval_index: Option<usize>,
 }
 
-pub type Window = Cell<SpiceDouble>;
+/// A closed interval represented as `[start, end]`, including both endpoints.
+pub type Interval = [SpiceDouble; 2];
+
+/// A collection of disjoint closed intervals. Use [WindowOps::from_interval]
+/// or [WindowOps::from_intervals] to create a populated window.
+pub struct Window(Cell<SpiceDouble>);
+
+impl Window {
+    /// Create an empty window with space for `capacity` intervals.
+    pub fn new(capacity: usize) -> Self {
+        let endpoints = capacity.checked_mul(2).expect("window capacity too large");
+        Self(Cell::new_double(endpoints, &[]))
+    }
+
+    /// Return the maximum number of intervals this window can hold.
+    pub fn capacity(&self) -> usize {
+        self.0.capacity() / 2
+    }
+
+    /// Return the number of intervals in the window.
+    pub fn cardinality(&self) -> usize {
+        self.0.cardinality() / 2
+    }
+
+    /// Return whether the window contains no intervals.
+    pub fn is_empty(&self) -> bool {
+        self.cardinality() == 0
+    }
+
+    /// Borrow the intervals as sorted `[left, right]` pairs.
+    pub fn as_slice(&self) -> &[Interval] {
+        self.0.as_slice().as_chunks::<2>().0
+    }
+
+    /// Return the interval at a zero-based index, or `None` if out of bounds.
+    pub fn get(&self, index: usize) -> Option<Interval> {
+        self.as_slice().get(index).copied()
+    }
+
+    /// Iterate over the intervals in ascending order.
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = Interval> + '_ {
+        self.as_slice().iter().copied()
+    }
+
+    pub(crate) fn as_mut_cell(&mut self) -> *mut cspice_sys::SpiceCell {
+        self.0.as_mut_cell()
+    }
+}
 
 /// Window operations available through [`crate::CSpice::windows`].
 pub struct WindowOps(pub(crate) PhantomData<*mut ()>);
 
 impl WindowOps {
-    /// Return the cardinality (number of intervals) of a double precision window.
+    /// Remove all intervals without changing the window's capacity.
+    pub fn clear(&self, window: &mut Window) {
+        // SAFETY: This operation is borrowed from the current thread’s CSpice handle.
+        unsafe { window.0.clear() }
+    }
+
+    /// Replace the intervals in `dest` with those in `source`, reusing its storage.
     ///
-    /// See [wncard_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wncard_c.html).
-    pub fn cardinality(&self, window: &mut Window) -> Result<SpiceInt, SpiceError> {
-        let out = unsafe { wncard_c(window.as_mut_cell()) };
-        get_last_error()?;
-        Ok(out)
+    /// # Errors
+    ///
+    /// Returns [`DestinationTooSmall`] without modifying `dest` if the copy would exceed its capacity.
+    pub fn copy(&self, source: &mut Window, dest: &mut Window) -> Result<(), DestinationTooSmall> {
+        // SAFETY: This operation is borrowed from the current thread’s CSpice handle.
+        unsafe { source.0.copy(&mut dest.0) }
     }
 
     /// Determine the complement of a double precision window with respect to a specified interval.
@@ -84,10 +143,10 @@ impl WindowOps {
     pub fn complement(
         &self,
         window: &mut Window,
-        left: SpiceDouble,
-        right: SpiceDouble,
+        interval: Interval,
         output: &mut Window,
     ) -> Result<(), SpiceError> {
+        let [left, right] = interval;
         unsafe { wncomd_c(left, right, window.as_mut_cell(), output.as_mut_cell()) };
         get_last_error()
     }
@@ -158,22 +217,6 @@ impl WindowOps {
         get_last_error()
     }
 
-    /// Fetch a particular interval from a double precision window.
-    ///
-    /// See [wnfetd_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfetd_c.html).
-    pub fn interval(
-        &self,
-        window: &mut Window,
-        n: usize,
-    ) -> Result<(SpiceDouble, SpiceDouble), SpiceError> {
-        let (mut left, mut right) = (0.0, 0.0);
-        unsafe {
-            wnfetd_c(window.as_mut_cell(), n as SpiceInt, &mut left, &mut right);
-        };
-        get_last_error()?;
-        Ok((left, right))
-    }
-
     /// Fill small gaps between adjacent intervals of a double precision window.
     ///
     /// See [wnfild_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnfild_c.html).
@@ -202,9 +245,9 @@ impl WindowOps {
     pub fn contains_interval(
         &self,
         window: &mut Window,
-        left: SpiceDouble,
-        right: SpiceDouble,
+        interval: Interval,
     ) -> Result<bool, SpiceError> {
+        let [left, right] = interval;
         let out = unsafe { wnincd_c(left, right, window.as_mut_cell()) };
         get_last_error()?;
         Ok(out == SPICETRUE as SpiceBoolean)
@@ -216,9 +259,9 @@ impl WindowOps {
     pub fn insert_interval(
         &self,
         window: &mut Window,
-        left: SpiceDouble,
-        right: SpiceDouble,
+        interval: Interval,
     ) -> Result<(), SpiceError> {
+        let [left, right] = interval;
         unsafe { wninsd_c(left, right, window.as_mut_cell()) };
         get_last_error()
     }
@@ -279,12 +322,14 @@ impl WindowOps {
             )
         };
         get_last_error()?;
+        // CSPICE returns left endpoint offsets, or -1 for an empty window.
+        let interval_index = |offset| usize::try_from(offset).ok().map(|i| i / 2);
         Ok(WindowSummary {
             total_measure_of_intervals: meas,
             average_measure: avg,
             standard_deviation: stddev,
-            shortest_interval_index: idxsml as usize,
-            longest_interval_index: idxlon as usize,
+            shortest_interval_index: interval_index(idxsml),
+            longest_interval_index: interval_index(idxlon),
         })
     }
 
@@ -307,12 +352,33 @@ impl WindowOps {
         get_last_error()
     }
 
-    /// Form a valid double precision window from the contents of a window array.
+    /// Create a window containing the closed interval `[left, right]`.
+    /// Equal endpoints represent a single instant. Reversed endpoints return an error.
+    pub fn from_interval(&self, interval: Interval) -> Result<Window, SpiceError> {
+        self.from_intervals(&[interval])
+    }
+
+    /// Create a window from `[left, right]` pairs in any order.
+    /// Overlapping or touching intervals merge. The capacity remains the number
+    /// of input pairs. Reversed endpoints return an error.
+    ///
+    /// ```
+    /// # fn main() -> Result<(), cspice::SpiceError> {
+    /// let spice = cspice::CSpice::acquire();
+    /// let window = spice.windows().from_intervals(&[[2.0, 4.0], [1.0, 3.0]])?;
+    /// assert_eq!(window.as_slice(), &[[1.0, 4.0]]);
+    /// # Ok(())
+    /// # }
+    /// ```
     ///
     /// See [wnvald_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/wnvald_c.html).
-    pub fn validate(&self, window: &mut Window, size: usize, n: usize) -> Result<(), SpiceError> {
-        unsafe { wnvald_c(size as SpiceInt, n as SpiceInt, window.as_mut_cell()) };
-        get_last_error()
+    pub fn from_intervals(&self, intervals: &[Interval]) -> Result<Window, SpiceError> {
+        let endpoints = intervals.as_flattened();
+        let mut cell = Cell::new_double(endpoints.len(), endpoints);
+        let raw = cell.as_mut_cell();
+        unsafe { wnvald_c((*raw).size, (*raw).card, raw) };
+        get_last_error()?;
+        Ok(Window(cell))
     }
 }
 
@@ -322,13 +388,134 @@ mod tests {
     use crate::CSpice;
 
     #[test]
+    fn summary_uses_interval_indices() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut window = spice
+            .windows()
+            .from_intervals(&[[0.0, 2.0], [3.0, 4.0], [5.0, 8.0]])?;
+        let summary = spice.windows().summarize(&mut window)?;
+        assert_eq!(summary.shortest_interval_index, Some(1));
+        assert_eq!(summary.longest_interval_index, Some(2));
+        Ok(())
+    }
+
+    #[test]
+    fn empty_window_summary_has_no_indices() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let summary = spice.windows().summarize(&mut Window::new(0))?;
+        assert_eq!(summary.shortest_interval_index, None);
+        assert_eq!(summary.longest_interval_index, None);
+        Ok(())
+    }
+
+    #[test]
+    fn from_interval_accepts_singletons_and_rejects_reversed_endpoints() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let window = spice.windows().from_interval([1.0, 1.0])?;
+        assert_eq!(window.capacity(), 1);
+        assert_eq!(window.get(0), Some([1.0, 1.0]));
+        assert!(spice.windows().from_interval([2.0, 1.0]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn from_intervals_accepts_empty_input() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let window = spice.windows().from_intervals(&[])?;
+        assert_eq!(window.capacity(), 0);
+        assert!(window.is_empty());
+        assert_eq!(window.get(0), None);
+        assert_eq!(window.iter().len(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn from_intervals_sorts_and_merges_touching_intervals() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let window = spice
+            .windows()
+            .from_intervals(&[[5.0, 6.0], [2.0, 4.0], [1.0, 2.0]])?;
+        assert!(!window.is_empty());
+        assert_eq!(window.cardinality(), 2);
+        assert_eq!(window.as_slice(), &[[1.0, 4.0], [5.0, 6.0]]);
+        assert_eq!(window.get(1), Some([5.0, 6.0]));
+        assert_eq!(window.get(2), None);
+        assert_eq!(window.iter().len(), 2);
+        assert!(window.iter().eq([[1.0, 4.0], [5.0, 6.0]]));
+        Ok(())
+    }
+
+    #[test]
+    fn from_intervals_merges_overlaps_and_retains_capacity() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut window = spice
+            .windows()
+            .from_intervals(&[[2.0, 4.0], [1.0, 3.0], [2.0, 3.0]])?;
+        assert_eq!(window.capacity(), 3);
+        assert_eq!(window.get(0), Some([1.0, 4.0]));
+        spice.windows().insert_interval(&mut window, [5.0, 6.0])?;
+        spice.windows().insert_interval(&mut window, [7.0, 8.0])?;
+        assert_eq!(window.cardinality(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn copy_and_clear_reuse_storage() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut source = spice.windows().from_interval([1.0, 2.0])?;
+        let mut dest = Window::new(2);
+        spice.windows().insert_interval(&mut dest, [3.0, 4.0])?;
+        spice.windows().copy(&mut source, &mut dest).unwrap();
+        spice.windows().clear(&mut source);
+        assert_eq!(source.capacity(), 1);
+        assert!(source.as_slice().is_empty());
+        assert_eq!(dest.capacity(), 2);
+        assert_eq!(dest.cardinality(), 1);
+        assert_eq!(dest.get(0), Some([1.0, 2.0]));
+        Ok(())
+    }
+
+    #[test]
+    fn undersized_copy_fails_without_modifying_destination() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut source = Window::new(2);
+        spice.windows().insert_interval(&mut source, [1.0, 2.0])?;
+        spice.windows().insert_interval(&mut source, [3.0, 4.0])?;
+        let mut dest = Window::new(1);
+        assert_eq!(dest.capacity(), 1);
+        spice.windows().insert_interval(&mut dest, [5.0, 6.0])?;
+        assert_eq!(
+            spice.windows().copy(&mut source, &mut dest),
+            Err(DestinationTooSmall)
+        );
+        assert_eq!(dest.cardinality(), 1);
+        assert_eq!(dest.get(0), Some([5.0, 6.0]));
+        Ok(())
+    }
+
+    #[test]
+    fn interval_complement_and_containment() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut window = spice.windows().from_interval([1.0, 3.0])?;
+        let mut gaps = Window::new(2);
+        spice
+            .windows()
+            .complement(&mut window, [0.0, 4.0], &mut gaps)?;
+        assert_eq!(gaps.as_slice(), &[[0.0, 1.0], [3.0, 4.0]]);
+        for interval in gaps.iter() {
+            assert!(!spice.windows().contains_interval(&mut window, interval)?);
+        }
+        assert!(spice.windows().contains_interval(&mut window, [1.0, 2.0])?);
+        Ok(())
+    }
+
+    #[test]
     fn window_operations() -> Result<(), SpiceError> {
         let spice = CSpice::acquire();
-        let ops = spice.windows();
-        let mut window = Window::new_double(4);
-        ops.insert_interval(&mut window, 1.0, 2.0)?;
-        assert_eq!(ops.cardinality(&mut window)?, 1);
-        assert_eq!(ops.interval(&mut window, 0)?, (1.0, 2.0));
+        let mut window = Window::new(4);
+        spice.windows().insert_interval(&mut window, [1.0, 2.0])?;
+        assert_eq!(window.cardinality(), 1);
+        assert_eq!(window.get(0), Some([1.0, 2.0]));
         Ok(())
     }
 }

@@ -1,54 +1,109 @@
 //! Functions for working with SPICE Cells.
 use crate::error::get_last_error;
-use crate::string::{CStrExt, TryIntoSpiceStr};
-pub use crate::window::{Window, WindowSummary};
-use crate::{Error, SpiceError};
 use cspice_sys::{
-    _SpiceDataType_SPICE_CHR, _SpiceDataType_SPICE_DP, _SpiceDataType_SPICE_INT, appndc_c,
-    appndd_c, appndi_c, card_c, copy_c, scard_c, size_c, SpiceBoolean, SpiceChar, SpiceDouble,
+    _SpiceDataType_SPICE_DP, _SpiceDataType_SPICE_INT, copy_c, scard_c, SpiceBoolean, SpiceDouble,
     SpiceInt, SPICEFALSE, SPICETRUE, SPICE_CELL_CTRLSZ,
 };
-use std::ffi::c_void;
-use std::marker::PhantomData;
+use std::slice;
 
-/// A type that can be used in a SPICE Cell.
-pub trait CellType {}
-
-impl CellType for SpiceDouble {}
-impl CellType for SpiceInt {}
-impl CellType for SpiceChar {}
+/// The destination has insufficient capacity for the copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("destination is too small to hold the source contents")]
+pub struct DestinationTooSmall;
 
 /// A Rust wrapper around a SpiceCell and its data.
-pub struct Cell<T: CellType> {
+pub struct Cell<T> {
     cell: cspice_sys::SpiceCell,
-    #[allow(dead_code)]
-    data: Vec<T>,
+    _data: Vec<T>,
 }
-impl<T: CellType> Cell<T> {
+
+impl<T> Cell<T> {
     /// Access the internal CSPICE Cell structure.
     pub fn as_mut_cell(&mut self) -> *mut cspice_sys::SpiceCell {
         &mut self.cell
     }
+
+    /// Borrow the current elements, excluding unused capacity.
+    pub fn as_slice(&self) -> &[T] {
+        // SAFETY: data points past the control area into the initialized, fixed
+        // allocation owned by self. Cardinality bounds the active elements, and
+        // mutation through Rust or CSPICE requires an exclusive borrow.
+        // Borrow through CSPICE's pointer to avoid potentially invalidating it by indexing _data.
+        unsafe { slice::from_raw_parts(self.cell.data.cast(), self.cardinality()) }
+    }
+
+    /// Return the maximum number of elements this cell can hold.
+    pub fn capacity(&self) -> usize {
+        self.cell.size as usize
+    }
+
+    /// Return the current number of elements in this cell.
+    pub fn cardinality(&self) -> usize {
+        self.cell.card as usize
+    }
+
+    /// Clear the cell without changing its capacity.
+    ///
+    /// # Safety
+    ///
+    /// The caller must hold a live [`crate::CSpice`] handle on this thread.
+    pub unsafe fn clear(&mut self) {
+        unsafe { scard_c(0, self.as_mut_cell()) };
+        get_last_error().expect("zero is always a valid cell cardinality");
+    }
+
+    /// Copy the elements of this cell into `dest`, reusing its storage.
+    ///
+    /// See [copy_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DestinationTooSmall`] without modifying `dest` if the copy would exceed its capacity.
+    ///
+    /// # Safety
+    ///
+    /// The caller must hold a live [`crate::CSpice`] handle on this thread.
+    pub unsafe fn copy(&mut self, dest: &mut Self) -> Result<(), DestinationTooSmall> {
+        // CSPICE can partially overwrite the destination before reporting overflow.
+        if dest.capacity() < self.cardinality() {
+            return Err(DestinationTooSmall);
+        }
+        unsafe { copy_c(self.as_mut_cell(), dest.as_mut_cell()) };
+        get_last_error().expect("a same-type copy with sufficient capacity should succeed");
+        Ok(())
+    }
+}
+
+fn checked_size(size: usize) -> SpiceInt {
+    assert!(
+        size < SpiceInt::MAX as usize - SPICE_CELL_CTRLSZ as usize,
+        "cell capacity too large"
+    );
+    size as SpiceInt
 }
 
 impl Cell<SpiceDouble> {
     /// Creates a SPICEDOUBLE_CELL
     ///
     /// See [Declaring and Initializing Cells](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/cells.html#Declaring%20and%20Initializing%20Cells)
-    pub fn new_double(size: usize) -> Self {
-        let mut data = vec![0.0; SPICE_CELL_CTRLSZ as usize + size];
+    pub fn new_double(size: usize, values: &[SpiceDouble]) -> Self {
+        let capacity = checked_size(size);
+        let start = SPICE_CELL_CTRLSZ as usize;
+        let mut data = vec![0.0; start + size];
+        data[start..start + values.len()].copy_from_slice(values);
+        let base = data.as_mut_ptr();
         let cell = cspice_sys::SpiceCell {
             dtype: _SpiceDataType_SPICE_DP,
             length: 0,
-            size: size as SpiceInt,
-            card: 0,
-            isSet: SPICETRUE as SpiceBoolean,
+            size: capacity,
+            card: values.len() as SpiceInt,
+            isSet: values.is_empty() as SpiceBoolean,
             adjust: SPICEFALSE as SpiceBoolean,
             init: SPICEFALSE as SpiceBoolean,
-            base: data.as_mut_ptr() as *mut c_void,
-            data: data[SPICE_CELL_CTRLSZ as usize..].as_mut_ptr() as *mut c_void,
+            base: base.cast(),
+            data: base.wrapping_add(start).cast(),
         };
-        Self { cell, data }
+        Self { cell, _data: data }
     }
 }
 
@@ -57,139 +112,37 @@ impl Cell<SpiceInt> {
     ///
     /// See [Declaring and Initializing Cells](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/cells.html#Declaring%20and%20Initializing%20Cells)
     pub fn new_int(size: usize) -> Self {
+        let capacity = checked_size(size);
         let mut data = vec![0; SPICE_CELL_CTRLSZ as usize + size];
+        let base = data.as_mut_ptr();
         let cell = cspice_sys::SpiceCell {
             dtype: _SpiceDataType_SPICE_INT,
             length: 0,
-            size: size as SpiceInt,
+            size: capacity,
             card: 0,
             isSet: SPICETRUE as SpiceBoolean,
             adjust: SPICEFALSE as SpiceBoolean,
             init: SPICEFALSE as SpiceBoolean,
-            base: data.as_mut_ptr() as *mut c_void,
-            data: data[SPICE_CELL_CTRLSZ as usize..].as_mut_ptr() as *mut c_void,
+            base: base.cast(),
+            data: base.wrapping_add(SPICE_CELL_CTRLSZ as usize).cast(),
         };
-        Self { cell, data }
-    }
-}
-
-impl Cell<SpiceChar> {
-    /// Creates a SPICECHAR_CELL
-    ///
-    /// See [Character Cells](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/cells.html#Character%20Cells)
-    pub fn new_char(size: usize, length: usize) -> Self {
-        let data_len = (SPICE_CELL_CTRLSZ as usize + size) * length;
-        let start_index = SPICE_CELL_CTRLSZ as usize * length;
-        let mut data = vec![0; data_len];
-        let cell = cspice_sys::SpiceCell {
-            dtype: _SpiceDataType_SPICE_CHR,
-            length: length as SpiceInt,
-            size: size as SpiceInt,
-            card: 0,
-            isSet: SPICETRUE as SpiceBoolean,
-            adjust: SPICEFALSE as SpiceBoolean,
-            init: SPICEFALSE as SpiceBoolean,
-            base: data.as_mut_ptr() as *mut c_void,
-            data: data[start_index..].as_mut_ptr() as *mut c_void,
-        };
-        Self { cell, data }
-    }
-}
-
-/// Cell operations available through [`crate::CSpice::cells`].
-pub struct CellOps(pub(crate) PhantomData<*mut ()>);
-
-impl CellOps {
-    /// Set the cardinality of a cell.
-    ///
-    /// See [scard_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html).
-    pub fn set_cardinality<T: CellType>(
-        &self,
-        cell: &mut Cell<T>,
-        cardinality: usize,
-    ) -> Result<(), SpiceError> {
-        unsafe { scard_c(cardinality as SpiceInt, cell.as_mut_cell()) };
-        get_last_error()
-    }
-
-    /// Return the size (maximum cardinality) of a SPICE cell.
-    ///
-    /// See [size_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html)
-    pub fn get_size<T: CellType>(&self, cell: &mut Cell<T>) -> Result<usize, SpiceError> {
-        let out = unsafe { size_c(cell.as_mut_cell()) };
-        get_last_error()?;
-        Ok(out as usize)
-    }
-
-    /// Return the cardinality (current number of elements) in a cell.
-    ///
-    /// See [card_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html).
-    pub fn get_cardinality<T: CellType>(&self, cell: &mut Cell<T>) -> Result<usize, SpiceError> {
-        let out = unsafe { card_c(cell.as_mut_cell()) };
-        get_last_error()?;
-        Ok(out as usize)
-    }
-
-    /// Copy the contents of a SpiceCell of any data type to another cell of the same type.
-    ///
-    /// See [copy_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html).
-    pub fn copy<T: CellType>(
-        &self,
-        cell: &mut Cell<T>,
-        dest: &mut Cell<T>,
-    ) -> Result<(), SpiceError> {
-        unsafe { copy_c(cell.as_mut_cell(), dest.as_mut_cell()) };
-        get_last_error()
-    }
-
-    /// Append an item to a double precision cell
-    ///
-    /// See [appndd_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html)
-    pub fn append_double(
-        &self,
-        cell: &mut Cell<SpiceDouble>,
-        item: SpiceDouble,
-    ) -> Result<(), SpiceError> {
-        unsafe { appndd_c(item, cell.as_mut_cell()) };
-        get_last_error()
-    }
-
-    /// Append an item to an integer cell
-    ///
-    /// See [appndi_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html)
-    pub fn append_int(&self, cell: &mut Cell<SpiceInt>, item: SpiceInt) -> Result<(), SpiceError> {
-        unsafe { appndi_c(item, cell.as_mut_cell()) };
-        get_last_error()
-    }
-
-    /// Append an item to a character cell
-    ///
-    /// See [appndc_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html)
-    pub fn append_char(
-        &self,
-        cell: &mut Cell<SpiceChar>,
-        item: impl TryIntoSpiceStr,
-    ) -> Result<(), Error> {
-        unsafe { appndc_c(item.into_spice_str()?.as_spice_ptr(), cell.as_mut_cell()) };
-        get_last_error().map_err(Error::Spice)
+        Self { cell, _data: data }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::CSpice;
 
     #[test]
-    fn cell_operations() -> Result<(), Error> {
-        let spice = CSpice::acquire();
-        let ops = spice.cells();
-        let mut cell = Cell::new_int(4);
-        ops.append_int(&mut cell, 7)?;
-        assert_eq!(ops.get_size(&mut cell)?, 4);
-        assert_eq!(ops.get_cardinality(&mut cell)?, 1);
-        ops.set_cardinality(&mut cell, 0)?;
-        assert_eq!(ops.get_cardinality(&mut cell)?, 0);
-        Ok(())
+    #[should_panic(expected = "cell capacity too large")]
+    fn oversized_capacity_is_rejected_before_allocation() {
+        Cell::new_int(SpiceInt::MAX as usize + 1);
+    }
+
+    #[test]
+    fn zero_capacity_accessors() {
+        assert!(Cell::new_int(0).as_slice().is_empty());
+        assert!(Cell::new_double(0, &[]).as_slice().is_empty());
     }
 }
