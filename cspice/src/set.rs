@@ -5,6 +5,9 @@ use cspice_sys::SpiceInt;
 use std::marker::PhantomData;
 
 /// A fixed-capacity collection of distinct integers in ascending order.
+///
+/// If a CSPICE operation returns a [`crate::SpiceError`], the contents of its output set
+/// are unspecified. Use [`SetOps::clear`] before reusing that set.
 pub struct Set(Cell<SpiceInt>);
 
 impl Set {
@@ -36,6 +39,10 @@ impl Set {
     /// Borrow the elements in ascending order.
     pub fn as_slice(&self) -> &[SpiceInt] {
         self.0.as_slice()
+    }
+
+    pub(crate) fn as_mut_cell(&mut self) -> *mut cspice_sys::SpiceCell {
+        self.0.as_mut_cell()
     }
 }
 
@@ -69,7 +76,7 @@ mod tests {
     fn populated_set(_spice: &CSpice, ids: &[SpiceInt]) -> Result<Set, SpiceError> {
         let mut set = Set::new(ids.len());
         for &id in ids {
-            unsafe { cspice_sys::insrti_c(id, set.0.as_mut_cell()) };
+            unsafe { cspice_sys::insrti_c(id, set.as_mut_cell()) };
             get_last_error()?;
         }
         Ok(set)

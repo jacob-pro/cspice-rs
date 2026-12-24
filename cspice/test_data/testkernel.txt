@@ -2,5 +2,7 @@
 KERNELS_TO_LOAD=(
     'test_data/naif0012.tls',
     'test_data/de432s.bsp',
+    'test_data/moon_de440_250416.tf',
+    'test_data/pck00011.tpc',
 )
 \begintext

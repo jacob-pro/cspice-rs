@@ -3,28 +3,9 @@ use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::time::Et;
-use crate::vector::Vector3D;
-use crate::{AberrationCorrection, Error};
+use crate::{AberrationCorrection, Error, State};
 use cspice_sys::{spkez_c, spkezp_c, spkezr_c, spkpos_c, SpiceDouble, SpiceInt};
-use derive_more::Into;
 use std::marker::PhantomData;
-
-/// A Cartesian state vector representing the position and velocity of the target body
-/// relative to the specified observer
-#[derive(Copy, Clone, Debug, Default, PartialEq, Into)]
-pub struct State {
-    pub position: Rectangular,
-    pub velocity: Vector3D,
-}
-
-impl From<[SpiceDouble; 6]> for State {
-    fn from(state: [SpiceDouble; 6]) -> Self {
-        Self {
-            position: Rectangular::from([state[0], state[1], state[2]]),
-            velocity: Vector3D([state[3], state[4], state[5]]),
-        }
-    }
-}
 
 /// Ephemeris queries available through [`crate::CSpice::spk`].
 pub struct SpkOps(pub(crate) PhantomData<*mut ()>);

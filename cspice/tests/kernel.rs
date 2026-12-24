@@ -8,7 +8,7 @@ fn inspect_and_clear_kernels() {
 
     kernels.furnish(meta).unwrap();
     let all = kernels.loaded("ALL").unwrap();
-    assert_eq!(all.len(), 3);
+    assert_eq!(all.len(), 5);
     assert_eq!(all[0].file.as_c_str(), meta);
     assert_eq!(all[0].source, None);
     assert_eq!(all[1].kind, c"TEXT");
@@ -17,7 +17,7 @@ fn inspect_and_clear_kernels() {
     assert_eq!(all[2].source.as_ref(), Some(&all[0].file));
     assert!(all[2].handle.is_some());
     assert_eq!(kernels.total("SPK CK").unwrap(), 1);
-    assert_eq!(kernels.loaded("SPK").unwrap(), &all[2..]);
+    assert_eq!(kernels.loaded("SPK").unwrap(), &all[2..3]);
     assert_eq!(kernels.info(spk).unwrap().as_ref(), Some(&all[2]));
 
     kernels.clear().unwrap();

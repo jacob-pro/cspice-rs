@@ -8,3 +8,7 @@
 - Full coverage of Kernel management functions.
 - Better error handling for date conversions
 
+## 0.3.0
+
+- Hide cell implementation, provide safer Window and integer Sets only.
+- Full coverage of frame functions.
