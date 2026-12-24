@@ -8,7 +8,7 @@ fn inspect_and_clear_kernels() {
 
     kernels.furnish(meta).unwrap();
     let all = kernels.loaded("ALL").unwrap();
-    assert_eq!(all.len(), 5);
+    assert_eq!(all.len(), 6);
     assert_eq!(all[0].file.as_c_str(), meta);
     assert_eq!(all[0].source, None);
     assert_eq!(all[1].kind, c"TEXT");

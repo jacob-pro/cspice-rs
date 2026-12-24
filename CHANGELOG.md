@@ -11,4 +11,4 @@
 ## 0.3.0
 
 - Hide cell implementation, provide safer Window and integer Sets only.
-- Full coverage of frame functions.
+- Full coverage of frame and body/surface functions.

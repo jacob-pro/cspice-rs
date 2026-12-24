@@ -4,5 +4,6 @@ KERNELS_TO_LOAD=(
     'test_data/de432s.bsp',
     'test_data/moon_de440_250416.tf',
     'test_data/pck00011.tpc',
+    'test_data/orx_shape_v01.tf',
 )
 \begintext

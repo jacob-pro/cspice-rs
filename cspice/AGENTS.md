@@ -2,4 +2,5 @@
 - We do not reimplement complex logic that exists in CSPICE.
 - When writing tests always use explicit function invocation like `spice.windows().contains_interval()` instead of intermediate variable `ops.contains_interval()`
 - After making code changes update the `coverage_tracker.md` if needed.
-- Use googletest for float assertions
+- Use googletest for float assertions.
+- Use `get_last_error().expect()` for functions where every possible error is prevented by the Rust wrapper itself.
