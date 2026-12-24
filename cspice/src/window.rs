@@ -69,7 +69,8 @@ pub struct Window(Cell<SpiceDouble>);
 impl Window {
     /// Create an empty window with space for `capacity` intervals.
     pub fn new(capacity: usize) -> Self {
-        Self(Cell::new_double(capacity * 2))
+        let endpoints = capacity.checked_mul(2).expect("window capacity too large");
+        Self(Cell::new_double(endpoints))
     }
 
     /// Return the maximum number of intervals this window can hold.
