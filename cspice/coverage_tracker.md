@@ -449,7 +449,7 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`diff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/diff_c.html) | Unplanned — use Rust collections for set operations |
 | [`elemc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemc_c.html) | Unplanned — requires character sets |
 | [`elemd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemd_c.html) | Unplanned — requires double-precision sets |
-| [`elemi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html) | Implemented — [`SetOps::contains`](src/set.rs#L45) |
+| [`elemi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html) | Implemented — [`Set::contains`](src/set.rs#L32) |
 | [`insrtc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtc_c.html) | Unplanned — requires character sets |
 | [`insrtd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtd_c.html) | Unplanned — requires double-precision sets |
 | [`insrti_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrti_c.html) | Unplanned — CSPICE populates integer sets as output buffers |
@@ -596,10 +596,10 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Unplanned — requires character cells |
 | [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Unplanned — generic cells are internal |
 | [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Unplanned — generic cells are internal |
-| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`Set::cardinality`](src/set.rs#L23) |
-| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`SetOps::copy`](src/set.rs#L63), [`WindowOps::copy`](src/window.rs#L131) |
-| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`SetOps::clear`](src/set.rs#L52), [`WindowOps::clear`](src/window.rs#L120) |
-| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`Set::capacity`](src/set.rs#L18), [`Window::capacity`](src/window.rs#L81) |
+| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`Set::cardinality`](src/set.rs#L22) |
+| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`SetOps::copy`](src/set.rs#L58), [`WindowOps::copy`](src/window.rs#L131) |
+| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`SetOps::clear`](src/set.rs#L47), [`WindowOps::clear`](src/window.rs#L120) |
+| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`Set::capacity`](src/set.rs#L17), [`Window::capacity`](src/window.rs#L81) |
 | [`ssize_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ssize_c.html) | Unplanned — constructors fix capacity at allocation |
 
 ## Windows

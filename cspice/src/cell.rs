@@ -24,6 +24,7 @@ impl<T> Cell<T> {
         // SAFETY: data points past the control area into the initialized, fixed
         // allocation owned by self. Cardinality bounds the active elements, and
         // mutation through Rust or CSPICE requires an exclusive borrow.
+        // Borrow through CSPICE's pointer to avoid potentially invalidating it by indexing _data.
         unsafe { slice::from_raw_parts(self.cell.data.cast(), self.cardinality()) }
     }
 

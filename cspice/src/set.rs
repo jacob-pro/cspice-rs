@@ -1,8 +1,7 @@
 //! Integer sets for SPICE object, frame and surface IDs.
 use crate::cell::Cell;
-use crate::error::get_last_error;
 use crate::SpiceError;
-use cspice_sys::{elemi_c, SpiceBoolean, SpiceInt, SPICETRUE};
+use cspice_sys::SpiceInt;
 use std::marker::PhantomData;
 
 /// A fixed-capacity collection of distinct integers in ascending order.
@@ -29,6 +28,11 @@ impl Set {
         self.cardinality() == 0
     }
 
+    /// Return whether `item` is in the set.
+    pub fn contains(&self, item: SpiceInt) -> bool {
+        self.as_slice().binary_search(&item).is_ok()
+    }
+
     /// Borrow the elements in ascending order.
     pub fn as_slice(&self) -> &[SpiceInt] {
         self.0.as_slice()
@@ -39,15 +43,6 @@ impl Set {
 pub struct SetOps(pub(crate) PhantomData<*mut ()>);
 
 impl SetOps {
-    /// Return whether `item` is in the set.
-    ///
-    /// See [elemi_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html).
-    pub fn contains(&self, set: &mut Set, item: SpiceInt) -> bool {
-        let found = unsafe { elemi_c(item, set.0.as_mut_cell()) };
-        get_last_error().expect("expected a valid integer set");
-        found == SPICETRUE as SpiceBoolean
-    }
-
     /// Remove all elements without changing capacity.
     pub fn clear(&self, set: &mut Set) {
         // SAFETY: This operation is borrowed from the current thread’s CSpice handle.
@@ -69,6 +64,7 @@ impl SetOps {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::get_last_error;
     use crate::CSpice;
 
     fn populated_set(_spice: &CSpice, ids: &[SpiceInt]) -> Result<Set, SpiceError> {
@@ -82,11 +78,10 @@ mod tests {
 
     #[test]
     fn read_set_contents() -> Result<(), SpiceError> {
-        let spice = CSpice::acquire();
-        let mut set = populated_set(&spice, &[399, -82, 301, 301])?;
+        let set = populated_set(&CSpice::acquire(), &[399, -82, 301, 301])?;
         assert_eq!(set.cardinality(), 3);
-        assert!(spice.sets().contains(&mut set, 301));
-        assert!(!spice.sets().contains(&mut set, 499));
+        assert!(set.contains(301));
+        assert!(!set.contains(499));
         assert_eq!(set.as_slice(), &[-82, 301, 399]);
         Ok(())
     }
@@ -105,7 +100,7 @@ mod tests {
         spice.sets().copy(&mut dest, &mut source)?;
         spice.sets().clear(&mut dest);
         assert!(dest.is_empty());
-        assert!(!spice.sets().contains(&mut dest, 3));
+        assert!(!dest.contains(3));
         assert_eq!(source.capacity(), 2);
         assert_eq!(dest.capacity(), 1);
         assert_eq!(source.as_slice(), &[3]);

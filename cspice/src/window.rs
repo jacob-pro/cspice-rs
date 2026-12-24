@@ -62,8 +62,10 @@ pub struct WindowSummary {
     pub total_measure_of_intervals: SpiceDouble,
     pub average_measure: SpiceDouble,
     pub standard_deviation: SpiceDouble,
-    pub shortest_interval_index: usize,
-    pub longest_interval_index: usize,
+    /// Zero-based index of the first shortest interval, or `None` for an empty window.
+    pub shortest_interval_index: Option<usize>,
+    /// Zero-based index of the first longest interval, or `None` for an empty window.
+    pub longest_interval_index: Option<usize>,
 }
 
 /// A closed interval represented as `[start, end]`, including both endpoints.
@@ -321,12 +323,14 @@ impl WindowOps {
             )
         };
         get_last_error()?;
+        // CSPICE returns left endpoint offsets, or -1 for an empty window.
+        let interval_index = |offset| usize::try_from(offset).ok().map(|i| i / 2);
         Ok(WindowSummary {
             total_measure_of_intervals: meas,
             average_measure: avg,
             standard_deviation: stddev,
-            shortest_interval_index: idxsml as usize,
-            longest_interval_index: idxlon as usize,
+            shortest_interval_index: interval_index(idxsml),
+            longest_interval_index: interval_index(idxlon),
         })
     }
 
@@ -383,6 +387,27 @@ impl WindowOps {
 mod tests {
     use super::*;
     use crate::CSpice;
+
+    #[test]
+    fn summary_uses_interval_indices() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let mut window = spice
+            .windows()
+            .from_intervals(&[[0.0, 2.0], [3.0, 4.0], [5.0, 8.0]])?;
+        let summary = spice.windows().summarize(&mut window)?;
+        assert_eq!(summary.shortest_interval_index, Some(1));
+        assert_eq!(summary.longest_interval_index, Some(2));
+        Ok(())
+    }
+
+    #[test]
+    fn empty_window_summary_has_no_indices() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let summary = spice.windows().summarize(&mut Window::new(0))?;
+        assert_eq!(summary.shortest_interval_index, None);
+        assert_eq!(summary.longest_interval_index, None);
+        Ok(())
+    }
 
     #[test]
     fn from_interval_accepts_singletons_and_rejects_reversed_endpoints() -> Result<(), SpiceError> {
