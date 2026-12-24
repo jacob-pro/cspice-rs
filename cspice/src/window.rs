@@ -1,7 +1,4 @@
 //! Operations on SPICE windows.
-//!
-//! If a CSPICE operation returns a [`SpiceError`], the contents of its output window
-//! are unspecified. Use [`WindowOps::clear`] before reusing that window.
 use crate::cell::Cell;
 use crate::error::get_last_error;
 use crate::string::CStrExt;
@@ -73,6 +70,9 @@ pub type Interval = [SpiceDouble; 2];
 
 /// A collection of disjoint closed intervals. Use [WindowOps::from_interval]
 /// or [WindowOps::from_intervals] to create a populated window.
+///
+/// If a CSPICE operation returns a [`SpiceError`], the contents of its output window
+/// are unspecified. Use [`WindowOps::clear`] before reusing that window.
 pub struct Window(Cell<SpiceDouble>);
 
 impl Window {

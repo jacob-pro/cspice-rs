@@ -1,0 +1,5 @@
+- Only add wrappers for CSPICE functions when there is a concrete use case for them.
+- We do not reimplement complex logic that exists in CSPICE.
+- When writing tests always use explicit function invocation like `spice.windows().contains_interval()` instead of intermediate variable `ops.contains_interval()`
+- After making code changes update the `coverage_tracker.md` if needed.
+- Use googletest for float assertions

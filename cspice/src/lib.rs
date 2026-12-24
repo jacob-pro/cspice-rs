@@ -35,6 +35,7 @@
 //! You must prevent concurrent access during initialization and for the lifetime of each
 //! unchecked handle, including access through the safe API.
 pub mod coordinates;
+pub mod frame;
 pub mod gf;
 pub mod kernel;
 pub mod set;
@@ -49,10 +50,11 @@ mod common;
 mod error;
 
 pub use crate::cell::DestinationTooSmall;
-pub use crate::common::AberrationCorrection;
+pub use crate::common::{AberrationCorrection, State};
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;
 pub use crate::error::{Error, SpiceError};
+use crate::frame::FrameOps;
 use crate::gf::GfOps;
 use crate::kernel::KernelOps;
 use crate::set::SetOps;
@@ -71,6 +73,7 @@ static SPICE_LOCK: ReentrantMutex<Cell<bool>> = ReentrantMutex::new(Cell::new(fa
 pub struct CSpice<'t> {
     _guard: Option<ReentrantMutexGuard<'t, Cell<bool>>>,
     coordinate_ops: CoordinateOps,
+    frame_ops: FrameOps,
     gf_ops: GfOps,
     kernel_ops: KernelOps,
     set_ops: SetOps,
@@ -85,6 +88,7 @@ impl<'t> CSpice<'t> {
         Self {
             _guard: guard,
             coordinate_ops: CoordinateOps(PhantomData),
+            frame_ops: FrameOps(PhantomData),
             gf_ops: GfOps(PhantomData),
             kernel_ops: KernelOps(PhantomData),
             set_ops: SetOps(PhantomData),
@@ -137,6 +141,12 @@ impl<'t> CSpice<'t> {
         &self.coordinate_ops
     }
 
+    /// Look up reference frames and compute transformations between them.
+    #[inline]
+    pub fn frames(&self) -> &FrameOps {
+        &self.frame_ops
+    }
+
     /// Operations for the Geometry Finder (GF) subsystem
     #[inline]
     pub fn gf(&self) -> &GfOps {
@@ -183,8 +193,8 @@ impl<'t> CSpice<'t> {
 #[cfg(test)]
 mod tests {
     use super::{
-        CSpice, CoordinateOps, GfOps, KernelOps, SetOps, SpkOps, TimeOps, VectorOps, WindowOps,
-        SPICE_LOCK,
+        CSpice, CoordinateOps, FrameOps, GfOps, KernelOps, SetOps, SpkOps, TimeOps, VectorOps,
+        WindowOps, SPICE_LOCK,
     };
     use static_assertions::assert_not_impl_any;
     use std::path::PathBuf;
@@ -193,6 +203,7 @@ mod tests {
 
     assert_not_impl_any!(CSpice<'static>: Send, Sync);
     assert_not_impl_any!(CoordinateOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(FrameOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(GfOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(KernelOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(SetOps: Send, Sync, Copy, Clone, Default);
