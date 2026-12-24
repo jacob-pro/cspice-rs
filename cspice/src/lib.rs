@@ -48,6 +48,7 @@ mod cell;
 mod common;
 mod error;
 
+pub use crate::cell::DestinationTooSmall;
 pub use crate::common::AberrationCorrection;
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;

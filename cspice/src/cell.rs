@@ -1,11 +1,15 @@
 //! Functions for working with SPICE Cells.
 use crate::error::get_last_error;
-use crate::SpiceError;
 use cspice_sys::{
     _SpiceDataType_SPICE_DP, _SpiceDataType_SPICE_INT, copy_c, scard_c, SpiceBoolean, SpiceDouble,
     SpiceInt, SPICEFALSE, SPICETRUE, SPICE_CELL_CTRLSZ,
 };
 use std::slice;
+
+/// The destination has insufficient capacity for the copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("destination is too small to hold the source contents")]
+pub struct DestinationTooSmall;
 
 /// A Rust wrapper around a SpiceCell and its data.
 pub struct Cell<T> {
@@ -52,22 +56,21 @@ impl<T> Cell<T> {
     ///
     /// See [copy_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html).
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics before modifying `dest` if it cannot hold all elements in this cell.
+    /// Returns [`DestinationTooSmall`] without modifying `dest` if the copy would exceed its capacity.
     ///
     /// # Safety
     ///
     /// The caller must hold a live [`crate::CSpice`] handle on this thread.
-    #[track_caller]
-    pub unsafe fn copy(&mut self, dest: &mut Self) -> Result<(), SpiceError> {
+    pub unsafe fn copy(&mut self, dest: &mut Self) -> Result<(), DestinationTooSmall> {
         // CSPICE can partially overwrite the destination before reporting overflow.
-        assert!(
-            dest.capacity() >= self.cardinality(),
-            "destination cell is too small to hold the source elements"
-        );
+        if dest.capacity() < self.cardinality() {
+            return Err(DestinationTooSmall);
+        }
         unsafe { copy_c(self.as_mut_cell(), dest.as_mut_cell()) };
-        get_last_error()
+        get_last_error().expect("a same-type copy with sufficient capacity should succeed");
+        Ok(())
     }
 }
 

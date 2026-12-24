@@ -1,6 +1,6 @@
 //! Integer sets for SPICE object, frame and surface IDs.
 use crate::cell::Cell;
-use crate::SpiceError;
+use crate::DestinationTooSmall;
 use cspice_sys::SpiceInt;
 use std::marker::PhantomData;
 
@@ -51,11 +51,10 @@ impl SetOps {
 
     /// Replace the contents of `dest` with those of `source`, reusing its storage.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics before modifying `dest` if it cannot hold all elements in `source`.
-    #[track_caller]
-    pub fn copy(&self, source: &mut Set, dest: &mut Set) -> Result<(), SpiceError> {
+    /// Returns [`DestinationTooSmall`] without modifying `dest` if the copy would exceed its capacity.
+    pub fn copy(&self, source: &mut Set, dest: &mut Set) -> Result<(), DestinationTooSmall> {
         // SAFETY: This operation is borrowed from the current thread’s CSpice handle.
         unsafe { source.0.copy(&mut dest.0) }
     }
@@ -65,7 +64,7 @@ impl SetOps {
 mod tests {
     use super::*;
     use crate::error::get_last_error;
-    use crate::CSpice;
+    use crate::{CSpice, SpiceError};
 
     fn populated_set(_spice: &CSpice, ids: &[SpiceInt]) -> Result<Set, SpiceError> {
         let mut set = Set::new(ids.len());
@@ -91,13 +90,13 @@ mod tests {
         let spice = CSpice::acquire();
         let mut source = populated_set(&spice, &[1, 2])?;
         let mut dest = populated_set(&spice, &[3])?;
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            spice.sets().copy(&mut source, &mut dest)
-        }));
-        assert!(result.is_err());
+        assert_eq!(
+            spice.sets().copy(&mut source, &mut dest),
+            Err(DestinationTooSmall)
+        );
         assert_eq!(dest.as_slice(), &[3]);
 
-        spice.sets().copy(&mut dest, &mut source)?;
+        spice.sets().copy(&mut dest, &mut source).unwrap();
         spice.sets().clear(&mut dest);
         assert!(dest.is_empty());
         assert!(!dest.contains(3));

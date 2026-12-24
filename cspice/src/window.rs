@@ -1,11 +1,11 @@
 //! Operations on SPICE windows.
 //!
-//! If a CSPICE operation returns an error, the contents of its output window
+//! If a CSPICE operation returns a [`SpiceError`], the contents of its output window
 //! are unspecified. Use [`WindowOps::clear`] before reusing that window.
 use crate::cell::Cell;
 use crate::error::get_last_error;
 use crate::string::CStrExt;
-use crate::SpiceError;
+use crate::{DestinationTooSmall, SpiceError};
 use cspice_sys::{
     wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfild_c, wnfltd_c, wnincd_c,
     wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceBoolean, SpiceChar,
@@ -129,11 +129,10 @@ impl WindowOps {
 
     /// Replace the intervals in `dest` with those in `source`, reusing its storage.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics before modifying `dest` if it cannot hold all intervals in `source`.
-    #[track_caller]
-    pub fn copy(&self, source: &mut Window, dest: &mut Window) -> Result<(), SpiceError> {
+    /// Returns [`DestinationTooSmall`] without modifying `dest` if the copy would exceed its capacity.
+    pub fn copy(&self, source: &mut Window, dest: &mut Window) -> Result<(), DestinationTooSmall> {
         // SAFETY: This operation is borrowed from the current thread’s CSpice handle.
         unsafe { source.0.copy(&mut dest.0) }
     }
@@ -466,7 +465,7 @@ mod tests {
         let mut source = spice.windows().from_interval([1.0, 2.0])?;
         let mut dest = Window::new(2);
         spice.windows().insert_interval(&mut dest, [3.0, 4.0])?;
-        spice.windows().copy(&mut source, &mut dest)?;
+        spice.windows().copy(&mut source, &mut dest).unwrap();
         spice.windows().clear(&mut source);
         assert_eq!(source.capacity(), 1);
         assert!(source.as_slice().is_empty());
@@ -477,7 +476,7 @@ mod tests {
     }
 
     #[test]
-    fn undersized_copy_panics_without_modifying_destination() -> Result<(), SpiceError> {
+    fn undersized_copy_fails_without_modifying_destination() -> Result<(), SpiceError> {
         let spice = CSpice::acquire();
         let mut source = Window::new(2);
         spice.windows().insert_interval(&mut source, [1.0, 2.0])?;
@@ -485,10 +484,10 @@ mod tests {
         let mut dest = Window::new(1);
         assert_eq!(dest.capacity(), 1);
         spice.windows().insert_interval(&mut dest, [5.0, 6.0])?;
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            spice.windows().copy(&mut source, &mut dest)
-        }));
-        assert!(result.is_err());
+        assert_eq!(
+            spice.windows().copy(&mut source, &mut dest),
+            Err(DestinationTooSmall)
+        );
         assert_eq!(dest.cardinality(), 1);
         assert_eq!(dest.get(0), Some([5.0, 6.0]));
         Ok(())
