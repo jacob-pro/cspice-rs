@@ -34,6 +34,7 @@
 //! Call the unsafe [`CSpice::initialize()`] once before the first [`CSpice::acquire_unchecked()`].
 //! You must prevent concurrent access during initialization and for the lifetime of each
 //! unchecked handle, including access through the safe API.
+pub mod body;
 pub mod coordinates;
 pub mod frame;
 pub mod gf;
@@ -49,6 +50,7 @@ mod cell;
 mod common;
 mod error;
 
+use crate::body::BodyOps;
 pub use crate::cell::DestinationTooSmall;
 pub use crate::common::{AberrationCorrection, State};
 use crate::coordinates::CoordinateOps;
@@ -72,6 +74,7 @@ static SPICE_LOCK: ReentrantMutex<Cell<bool>> = ReentrantMutex::new(Cell::new(fa
 /// A handle to the process-wide CSPICE toolkit.
 pub struct CSpice<'t> {
     _guard: Option<ReentrantMutexGuard<'t, Cell<bool>>>,
+    body_ops: BodyOps,
     coordinate_ops: CoordinateOps,
     frame_ops: FrameOps,
     gf_ops: GfOps,
@@ -87,6 +90,7 @@ impl<'t> CSpice<'t> {
     fn new(guard: Option<ReentrantMutexGuard<'t, Cell<bool>>>) -> Self {
         Self {
             _guard: guard,
+            body_ops: BodyOps(PhantomData),
             coordinate_ops: CoordinateOps(PhantomData),
             frame_ops: FrameOps(PhantomData),
             gf_ops: GfOps(PhantomData),
@@ -133,6 +137,12 @@ impl<'t> CSpice<'t> {
     /// accesses CSPICE while the returned handle is in use.
     pub unsafe fn acquire_unchecked() -> CSpice<'t> {
         Self::new(None)
+    }
+
+    /// Look up body and surface identifiers and read body constants.
+    #[inline]
+    pub fn bodies(&self) -> &BodyOps {
+        &self.body_ops
     }
 
     /// Conversions between coordinate systems.
@@ -193,8 +203,8 @@ impl<'t> CSpice<'t> {
 #[cfg(test)]
 mod tests {
     use super::{
-        CSpice, CoordinateOps, FrameOps, GfOps, KernelOps, SetOps, SpkOps, TimeOps, VectorOps,
-        WindowOps, SPICE_LOCK,
+        BodyOps, CSpice, CoordinateOps, FrameOps, GfOps, KernelOps, SetOps, SpkOps, TimeOps,
+        VectorOps, WindowOps, SPICE_LOCK,
     };
     use static_assertions::assert_not_impl_any;
     use std::path::PathBuf;
@@ -202,6 +212,7 @@ mod tests {
     use std::thread;
 
     assert_not_impl_any!(CSpice<'static>: Send, Sync);
+    assert_not_impl_any!(BodyOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(CoordinateOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(FrameOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(GfOps: Send, Sync, Copy, Clone, Default);

@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **56** have public Rust wrappers, **6** are used only by internal error handlers, **567** are unimplemented, and **22** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **68** have public Rust wrappers, **6** are used only by internal error handlers, **554** are unimplemented, and **23** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -370,19 +370,19 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`bodc2n_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodc2n_c.html) | Unimplemented |
-| [`bodc2s_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodc2s_c.html) | Unimplemented |
-| [`boddef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/boddef_c.html) | Unimplemented |
-| [`bodfnd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodfnd_c.html) | Unimplemented |
-| [`bodn2c_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodn2c_c.html) | Unimplemented |
-| [`bods2c_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bods2c_c.html) | Unimplemented |
-| [`bodvar_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodvar_c.html) | Unimplemented |
-| [`bodvcd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodvcd_c.html) | Unimplemented |
-| [`bodvrd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodvrd_c.html) | Unimplemented |
-| [`srfc2s_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfc2s_c.html) | Unimplemented |
-| [`srfcss_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfcss_c.html) | Unimplemented |
-| [`srfs2c_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfs2c_c.html) | Unimplemented |
-| [`srfscc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfscc_c.html) | Unimplemented |
+| [`bodc2n_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodc2n_c.html) | Implemented — [`BodyOps::name`](src/body.rs#L50) |
+| [`bodc2s_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodc2s_c.html) | Implemented — [`BodyOps::name_or_id`](src/body.rs#L61) |
+| [`boddef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/boddef_c.html) | Implemented — [`BodyOps::define`](src/body.rs#L73) |
+| [`bodfnd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodfnd_c.html) | Implemented — [`BodyOps::has_constant`](src/body.rs#L82) |
+| [`bodn2c_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodn2c_c.html) | Implemented — [`BodyOps::id`](src/body.rs#L22) |
+| [`bods2c_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bods2c_c.html) | Implemented — [`BodyOps::resolve_id`](src/body.rs#L33) |
+| [`bodvar_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodvar_c.html) | Unplanned — deprecated in favour of `bodvcd_c` and `bodvrd_c` |
+| [`bodvcd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodvcd_c.html) | Implemented — [`BodyOps::constants`](src/body.rs#L93) |
+| [`bodvrd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bodvrd_c.html) | Implemented — [`BodyOps::constants_by_name`](src/body.rs#L117) |
+| [`srfc2s_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfc2s_c.html) | Implemented — [`BodyOps::surface_name`](src/body.rs#L185) |
+| [`srfcss_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfcss_c.html) | Implemented — [`BodyOps::surface_name_by_body_name`](src/body.rs#L208) |
+| [`srfs2c_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfs2c_c.html) | Implemented — [`BodyOps::surface_id_by_body_name`](src/body.rs#L163) |
+| [`srfscc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfscc_c.html) | Implemented — [`BodyOps::surface_id`](src/body.rs#L141) |
 
 ## Instrument fields of view
 
