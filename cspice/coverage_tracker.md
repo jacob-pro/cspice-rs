@@ -238,12 +238,12 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`j2100_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/j2100_c.html) | Implemented — [`time::J2100`](src/constants.rs#L39) |
 | [`jyear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/jyear_c.html) | Implemented — [`time::SECONDS_PER_JULIAN_YEAR`](src/constants.rs#L49) |
 | [`str2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html) | Implemented — [`TimeOps::string_to_et`](src/time/time_strings.rs#L69) |
-| [`timdef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html) | Implemented — [`TimeOps::default_calendar`](src/time/defaults.rs#L42), [`TimeOps::set_default_calendar`](src/time/defaults.rs#L59), [`TimeOps::default_time_system`](src/time/defaults.rs#L68), [`TimeOps::set_default_time_system`](src/time/defaults.rs#L80), [`TimeOps::default_time_zone`](src/time/defaults.rs#L90), [`TimeOps::set_default_time_zone`](src/time/defaults.rs#L103) |
+| [`timdef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html) | Implemented — [`TimeOps::get_default_calendar`](src/time/defaults.rs#L42), [`TimeOps::set_default_calendar`](src/time/defaults.rs#L63), [`TimeOps::get_default_time_system`](src/time/defaults.rs#L73), [`TimeOps::set_default_time_system`](src/time/defaults.rs#L94), [`TimeOps::get_default_time_zone`](src/time/defaults.rs#L104), [`TimeOps::set_default_time_zone`](src/time/defaults.rs#L117) |
 | [`timout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html) | Implemented — [`TimeOps::et_to_string`](src/time/time_strings.rs#L115) |
-| [`tparch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparch_c.html) | Implemented — [`TimeOps::set_time_component_checks`](src/time/defaults.rs#L116) |
+| [`tparch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparch_c.html) | Implemented — [`TimeOps::set_time_component_checks`](src/time/defaults.rs#L128) |
 | [`tparse_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparse_c.html) | Implemented — [`TimeOps::parse_utc_seconds`](src/time/time_strings.rs#L87) |
 | [`tpictr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tpictr_c.html) | Implemented — [`TimeOps::infer_time_picture`](src/time/time_strings.rs#L134) |
-| [`tsetyr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tsetyr_c.html) | Implemented — [`TimeOps::set_year_expansion_start`](src/time/defaults.rs#L130) |
+| [`tsetyr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tsetyr_c.html) | Implemented — [`TimeOps::set_year_expansion_start`](src/time/defaults.rs#L142) |
 | [`tyear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tyear_c.html) | Implemented — [`time::SECONDS_PER_TROPICAL_YEAR`](src/constants.rs#L54) |
 | [`unitim_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unitim_c.html) | Implemented — [`TimeOps::convert_uniform_time`](src/time/uniform.rs#L52) |
 | [`utc2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/utc2et_c.html) | Unplanned — NAIF recommends `str2et_c` via [`TimeOps::string_to_et`](src/time/time_strings.rs#L69) |
@@ -451,7 +451,7 @@ Use `Set::as_slice()` to read the sorted, unique IDs and Rust collections to com
 | [`diff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/diff_c.html) | Unplanned — use Rust collections for set operations |
 | [`elemc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemc_c.html) | Unplanned — character sets not required |
 | [`elemd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemd_c.html) | Unplanned — double-precision sets not required |
-| [`elemi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html) | Implemented — [`Set::contains`](src/set.rs#L32) |
+| [`elemi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/elemi_c.html) | Implemented — [`Set::contains`](src/set.rs#L35) |
 | [`insrtc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtc_c.html) | Unplanned — character sets not required |
 | [`insrtd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrtd_c.html) | Unplanned — double-precision sets not required |
 | [`insrti_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/insrti_c.html) | Unplanned — CSPICE populates integer sets as output buffers |
@@ -600,10 +600,10 @@ The crate keeps CSPICE cells internal. `Set` uses an integer cell to store IDs, 
 | [`appndc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndc_c.html) | Unplanned — character cells not required |
 | [`appndd_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndd_c.html) | Unplanned — generic cells are internal |
 | [`appndi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/appndi_c.html) | Unplanned — generic cells are internal |
-| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`Set::cardinality`](src/set.rs#L22) |
-| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`SetOps::copy`](src/set.rs#L61), [`WindowOps::copy`](src/window.rs#L135) |
-| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`SetOps::clear`](src/set.rs#L51), [`WindowOps::clear`](src/window.rs#L125) |
-| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`Set::capacity`](src/set.rs#L17), [`Window::capacity`](src/window.rs#L86) |
+| [`card_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/card_c.html) | Implemented — [`Set::cardinality`](src/set.rs#L25) |
+| [`copy_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/copy_c.html) | Implemented — [`SetOps::copy`](src/set.rs#L64), [`WindowOps::copy`](src/window.rs#L135) |
+| [`scard_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/scard_c.html) | Implemented — [`SetOps::clear`](src/set.rs#L54), [`WindowOps::clear`](src/window.rs#L125) |
+| [`size_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/size_c.html) | Implemented — [`Set::capacity`](src/set.rs#L20), [`Window::capacity`](src/window.rs#L86) |
 | [`ssize_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ssize_c.html) | Unplanned — constructors fix capacity at allocation |
 
 ## Windows

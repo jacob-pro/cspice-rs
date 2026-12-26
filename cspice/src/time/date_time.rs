@@ -72,7 +72,7 @@ impl TimeOps {
         let picture = format!(
             "ERA:YYYY######:MM:DD:HR:MN:SC.######### ::{} ::{} ::RND",
             system.meta_marker(),
-            C::short_name()
+            C::SHORT_NAME
         );
         let output = self.et_to_string(et, picture)?;
         Ok(DateTime::from_time_output(&output, system)
@@ -98,10 +98,12 @@ impl TimeOps {
             dt.second,
             dt.system.meta_marker(),
         );
-        let original = self.default_calendar();
-        self.set_default_calendar::<C>();
+        let original = self.get_default_calendar();
+        self.set_default_calendar(C::NAME)
+            .expect("valid SPICE calendar");
         let et = self.string_to_et(date);
-        self.set_calendar(&original);
+        self.set_default_calendar(original)
+            .expect("previously valid SPICE calendar");
         et
     }
 }
@@ -118,7 +120,7 @@ impl<C: Calendar, S: FormattableTimeSystem> Display for DateTime<C, S> {
             self.minute,
             self.second,
             self.system.meta_marker(),
-            C::short_name()
+            C::SHORT_NAME
         )
     }
 }

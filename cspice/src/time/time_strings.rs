@@ -4,7 +4,7 @@ use crate::error::get_last_error;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use crate::{Error, SpiceError};
 use cspice_sys::{et2utc_c, str2et_c, timout_c, tparse_c, tpictr_c, SpiceInt};
-use std::ffi::CStr;
+use std::ffi::{CStr, CString};
 
 /// Predefined formats for [TimeOps::et_to_utc].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,7 +134,7 @@ impl TimeOps {
     pub fn infer_time_picture(
         &self,
         sample: impl TryIntoSpiceStr,
-    ) -> Result<String, TimePictureError> {
+    ) -> Result<CString, TimePictureError> {
         // N0067 uses 320-character fields for the picture and parser diagnostics.
         let mut picture = [0; 321];
         let mut message = [0; 321];
@@ -155,7 +155,7 @@ impl TimeOps {
                 c_str_from_buffer(&message).to_string_lossy().into_owned(),
             ));
         }
-        Ok(c_str_from_buffer(&picture).to_string_lossy().into_owned())
+        Ok(c_str_from_buffer(&picture).to_owned())
     }
 
     /// Format an epoch in UTC using a loaded leap seconds kernel.
@@ -240,7 +240,7 @@ mod tests {
             spice
                 .time()
                 .infer_time_picture("Thu Oct 01 11:11:11 PDT 1111")?,
-            "Wkd Mon DD HR:MN:SC PDT YYYY ::UTC-7"
+            c"Wkd Mon DD HR:MN:SC PDT YYYY ::UTC-7"
         );
         Ok(())
     }

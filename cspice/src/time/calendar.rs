@@ -13,8 +13,11 @@ mod sealed {
 ///
 /// See [Calendars in timout_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html).
 pub trait Calendar: sealed::Sealed {
-    fn short_name() -> &'static str;
-    fn name() -> &'static CStr;
+    /// Prefix this code with `::` (e.g. `::GCAL`) in [`et_to_string`](super::TimeOps::et_to_string) pictures.
+    const SHORT_NAME: &'static str;
+
+    /// Pass this name (e.g. `GREGORIAN`) to [`set_default_calendar`](super::TimeOps::set_default_calendar).
+    const NAME: &'static CStr;
 }
 
 /// Uses the Julian calendar for dates prior to Oct 5, 1582, and the Gregorian calendar for dates
@@ -32,31 +35,16 @@ pub struct Gregorian;
 pub struct Julian;
 
 impl Calendar for Mixed {
-    fn short_name() -> &'static str {
-        "MCAL"
-    }
-
-    fn name() -> &'static CStr {
-        c"MIXED"
-    }
+    const SHORT_NAME: &'static str = "MCAL";
+    const NAME: &'static CStr = c"MIXED";
 }
 
 impl Calendar for Gregorian {
-    fn short_name() -> &'static str {
-        "GCAL"
-    }
-
-    fn name() -> &'static CStr {
-        c"GREGORIAN"
-    }
+    const SHORT_NAME: &'static str = "GCAL";
+    const NAME: &'static CStr = c"GREGORIAN";
 }
 
 impl Calendar for Julian {
-    fn short_name() -> &'static str {
-        "JCAL"
-    }
-
-    fn name() -> &'static CStr {
-        c"JULIAN"
-    }
+    const SHORT_NAME: &'static str = "JCAL";
+    const NAME: &'static CStr = c"JULIAN";
 }
