@@ -1,5 +1,5 @@
 //! Functions relating to error handling.
-use crate::common::SET;
+use crate::common::{as_bool, SET};
 use crate::string::{c_str_from_buffer, CStrExt};
 use cspice_sys::{
     erract_c, errdev_c, failed_c, getmsg_c, qcktrc_c, reset_c, SpiceInt, SPICE_ERROR_LMSGLN,
@@ -44,7 +44,7 @@ pub struct SpiceError {
 #[inline]
 pub(crate) fn get_last_error() -> Result<(), SpiceError> {
     unsafe {
-        if failed_c() == 0 {
+        if !as_bool(failed_c()) {
             return Ok(());
         }
 

@@ -1,4 +1,5 @@
 //! Body and surface identifiers and body constants.
+use crate::common::as_bool;
 use crate::error::get_last_error;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use crate::{Error, SpiceError};
@@ -24,7 +25,7 @@ impl BodyOps {
         let mut found = 0;
         unsafe { bodn2c_c(name.into_spice_str()?.as_spice_ptr(), &mut id, &mut found) };
         get_last_error()?;
-        Ok((found != 0).then_some(id))
+        Ok(as_bool(found).then_some(id))
     }
 
     /// Resolve a body name or decimal ID. Numeric IDs need no registered name.
@@ -41,7 +42,7 @@ impl BodyOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then_some(id))
+        Ok(as_bool(found).then_some(id))
     }
 
     /// Return the preferred body name, or `None` for an unknown ID.
@@ -52,7 +53,7 @@ impl BodyOps {
         let mut found = 0;
         unsafe { bodc2n_c(id, name.len() as SpiceInt, name.as_mut_ptr(), &mut found) };
         get_last_error()?;
-        Ok((found != 0).then(|| c_str_from_buffer(&name).to_owned()))
+        Ok(as_bool(found).then(|| c_str_from_buffer(&name).to_owned()))
     }
 
     /// Return the preferred body name, falling back to the decimal ID.
@@ -82,7 +83,7 @@ impl BodyOps {
     pub fn has_constant(&self, id: SpiceInt, item: impl TryIntoSpiceStr) -> Result<bool, Error> {
         let found = unsafe { bodfnd_c(id, item.into_spice_str()?.as_spice_ptr()) };
         get_last_error()?;
-        Ok(found != 0)
+        Ok(as_bool(found))
     }
 
     /// Read a numeric body constant and return the populated prefix of `values`.
@@ -155,7 +156,7 @@ impl BodyOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then_some(id))
+        Ok(as_bool(found).then_some(id))
     }
 
     /// Resolve a surface name or decimal surface ID for a body name or decimal ID.
@@ -177,7 +178,7 @@ impl BodyOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then_some(id))
+        Ok(as_bool(found).then_some(id))
     }
 
     /// Return the mapped surface name for a body ID, or `None` if unmapped.
@@ -200,7 +201,7 @@ impl BodyOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| c_str_from_buffer(&name).to_owned()))
+        Ok(as_bool(found).then(|| c_str_from_buffer(&name).to_owned()))
     }
 
     /// Return the mapped surface name for a body name or decimal ID, or `None` if unmapped.
@@ -223,7 +224,7 @@ impl BodyOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| c_str_from_buffer(&name).to_owned()))
+        Ok(as_bool(found).then(|| c_str_from_buffer(&name).to_owned()))
     }
 }
 

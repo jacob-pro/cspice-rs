@@ -1,4 +1,5 @@
 //! Reference frame discovery, transformations and construction.
+use crate::common::as_bool;
 use crate::error::get_last_error;
 use crate::set::Set;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
@@ -124,7 +125,7 @@ impl FrameOps {
         let (mut center, mut class, mut class_id, mut found) = (0, 0, 0, 0);
         unsafe { frinfo_c(id, &mut center, &mut class, &mut class_id, &mut found) };
         get_last_error()?;
-        Ok((found != 0).then_some(FrameInfo {
+        Ok(as_bool(found).then_some(FrameInfo {
             center,
             class: class.into(),
             class_id,
@@ -153,7 +154,7 @@ impl FrameOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| {
+        Ok(as_bool(found).then(|| {
             (
                 Frame {
                     id,
@@ -180,7 +181,7 @@ impl FrameOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| Frame {
+        Ok(as_bool(found).then(|| Frame {
             id,
             name: c_str_from_buffer(&name).to_owned(),
         }))
@@ -202,7 +203,7 @@ impl FrameOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| Frame {
+        Ok(as_bool(found).then(|| Frame {
             id,
             name: c_str_from_buffer(&name).to_owned(),
         }))
@@ -252,7 +253,7 @@ impl FrameOps {
             pxform_c(
                 from.into_spice_str()?.as_spice_ptr(),
                 to.into_spice_str()?.as_spice_ptr(),
-                et.0,
+                et.value,
                 rotation.as_mut_ptr(),
             )
         };
@@ -275,8 +276,8 @@ impl FrameOps {
             pxfrm2_c(
                 from.into_spice_str()?.as_spice_ptr(),
                 to.into_spice_str()?.as_spice_ptr(),
-                from_et.0,
-                to_et.0,
+                from_et.value,
+                to_et.value,
                 rotation.as_mut_ptr(),
             )
         };
@@ -298,7 +299,7 @@ impl FrameOps {
             sxform_c(
                 from.into_spice_str()?.as_spice_ptr(),
                 to.into_spice_str()?.as_spice_ptr(),
-                et.0,
+                et.value,
                 transform.as_mut_ptr(),
             )
         };
@@ -457,9 +458,11 @@ mod tests {
             near(z_angle, 1e-14)
         );
         assert_eq!(
-            spice
-                .frames()
-                .position_transform("MOON_ME_DE440_ME421", "MOON_PA_DE440", Et(0.))?,
+            spice.frames().position_transform(
+                "MOON_ME_DE440_ME421",
+                "MOON_PA_DE440",
+                Et::new(0.)
+            )?,
             rotation
         );
         Ok(())
@@ -471,8 +474,8 @@ mod tests {
         let spin = spice.frames().position_transform_at_epochs(
             "IAU_EARTH",
             "IAU_EARTH",
-            Et(0.),
-            Et(21_600.),
+            Et::new(0.),
+            Et::new(21_600.),
         )?;
         // Earth rotates slightly more than 90 degrees in six hours.
         assert_that!(spin[0][0], near(-0.004300503984392272, 1e-14));
@@ -485,15 +488,15 @@ mod tests {
         let spice = CSpice::acquire();
         assert!(spice
             .frames()
-            .position_transform("UNKNOWN_FRAME", "J2000", Et(0.))
+            .position_transform("UNKNOWN_FRAME", "J2000", Et::new(0.))
             .is_err());
         let rotation = spice
             .frames()
-            .position_transform("J2000", "ECLIPJ2000", Et(0.))?;
+            .position_transform("J2000", "ECLIPJ2000", Et::new(0.))?;
         assert_that!(rotation[1][2], near(0.3977771559319137, 1e-14));
         let transform = spice
             .frames()
-            .state_transform("J2000", "ECLIPJ2000", Et(0.))?;
+            .state_transform("J2000", "ECLIPJ2000", Et::new(0.))?;
         for i in 0..3 {
             assert_eq!(transform[i][..3], rotation[i]);
             assert_eq!(transform[i + 3][3..], rotation[i]);

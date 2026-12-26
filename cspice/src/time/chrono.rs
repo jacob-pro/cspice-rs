@@ -3,7 +3,7 @@ use super::{
     system::{Utc, UtcError},
     DateTime,
 };
-use chrono::{Datelike, FixedOffset, TimeZone, Timelike};
+use chrono::{Datelike, FixedOffset, TimeDelta, TimeZone, Timelike};
 
 /// Errors converting between CSPICE and Chrono date-times.
 #[derive(Debug, thiserror::Error)]
@@ -28,7 +28,8 @@ impl TryFrom<chrono::DateTime<FixedOffset>> for DateTime<Gregorian, Utc> {
             .naive_utc()
             .checked_add_offset(*c.offset())
             .ok_or(ChronoError::InvalidDateTime)?;
-        let seconds = local.second() as f32 + local.nanosecond() as f32 / 1_000_000_000.0;
+        let ns = u64::from(local.second()) * 1_000_000_000 + u64::from(local.nanosecond());
+        let seconds = ns as f64 / 1_000_000_000.0;
         let hours = (offset.unsigned_abs() / 3600) as u8;
         let minutes = (offset.unsigned_abs() / 60 % 60) as u8;
         let system = if offset < 0 {
@@ -48,11 +49,13 @@ impl TryFrom<chrono::DateTime<FixedOffset>> for DateTime<Gregorian, Utc> {
     }
 }
 
+/// Seconds in `60.0..61.0` represent a leap second. This conversion does not
+/// consult a leap seconds kernel to verify the date.
 impl TryFrom<DateTime<Gregorian, Utc>> for chrono::DateTime<FixedOffset> {
     type Error = ChronoError;
 
     fn try_from(t: DateTime<Gregorian, Utc>) -> Result<Self, Self::Error> {
-        if !(0.0..).contains(&t.second) {
+        if !(0.0..61.0).contains(&t.second) {
             return Err(ChronoError::InvalidDateTime);
         }
         let zone_seconds =
@@ -63,18 +66,26 @@ impl TryFrom<DateTime<Gregorian, Utc>> for chrono::DateTime<FixedOffset> {
             FixedOffset::east_opt(zone_seconds)
         }
         .expect("CSPICE UTC offsets fit within Chrono’s fixed offset range");
-        let ns = (t.second.fract() * 1_000_000_000.0) as u32;
-        offset
+        let ns = (t.second.fract() * 1_000_000_000.0).round() as i64;
+        let dt = offset
             .with_ymd_and_hms(
                 t.year,
                 t.month as u32,
                 t.day as u32,
                 t.hour as u32,
                 t.minute as u32,
-                t.second as u32,
+                (t.second as u32).min(59),
             )
             .single()
-            .and_then(|dt| dt.with_nanosecond(ns))
+            .ok_or(ChronoError::InvalidDateTime)?;
+        // Chrono encodes leap seconds as extra nanoseconds on second 59.
+        let dt = if t.second >= 60.0 {
+            dt.with_nanosecond(1_000_000_000)
+                .ok_or(ChronoError::InvalidDateTime)?
+        } else {
+            dt
+        };
+        dt.checked_add_signed(TimeDelta::nanoseconds(ns))
             .ok_or(ChronoError::InvalidDateTime)
     }
 }
@@ -101,7 +112,7 @@ mod tests {
         let mut dt = DateTime::<Gregorian, _>::new(2023, 2, 29, 0, 0, 0.0, Utc::default());
         assert!(chrono::DateTime::<FixedOffset>::try_from(dt).is_err());
         dt.day = 28;
-        for second in [f32::NAN, -0.5, 60.0, 61.0] {
+        for second in [f64::NAN, -0.5, 61.0] {
             dt.second = second;
             assert!(chrono::DateTime::<FixedOffset>::try_from(dt).is_err());
         }
@@ -142,8 +153,50 @@ mod tests {
     }
 
     #[test]
+    fn rounds_subnanoseconds_into_next_minute() -> Result<(), ChronoError> {
+        let dt =
+            DateTime::<Gregorian, _>::new(2024, 1, 1, 12, 34, 59.999_999_999_8, Utc::default());
+        assert_eq!(
+            chrono::DateTime::<FixedOffset>::try_from(dt)?,
+            chrono::DateTime::parse_from_rfc3339("2024-01-01T12:35:00Z").unwrap()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn rounds_leap_second_into_next_day() -> Result<(), ChronoError> {
+        let dt =
+            DateTime::<Gregorian, _>::new(2016, 12, 31, 23, 59, 60.999_999_999_8, Utc::default());
+        assert_eq!(
+            chrono::DateTime::<FixedOffset>::try_from(dt)?,
+            chrono::DateTime::parse_from_rfc3339("2017-01-01T00:00:00Z").unwrap()
+        );
+        Ok(())
+    }
+
+    #[test]
     fn test_chrono_conversions() -> Result<(), ChronoError> {
         let cases = [
+            (
+                "2016-12-31T23:59:60Z",
+                DateTime::new(2016, 12, 31, 23, 59, 60.0, Utc::default()),
+            ),
+            (
+                "2016-12-31T23:59:60.500Z",
+                DateTime::new(2016, 12, 31, 23, 59, 60.5, Utc::default()),
+            ),
+            (
+                "2016-12-31T23:59:60.999999999Z",
+                DateTime::new(2016, 12, 31, 23, 59, 60.999_999_999, Utc::default()),
+            ),
+            (
+                "2017-01-01T05:29:60.500+05:30",
+                DateTime::new(2017, 1, 1, 5, 29, 60.5, Utc::positive(5, 30)?),
+            ),
+            (
+                "2024-01-01T12:34:59.999999999Z",
+                DateTime::new(2024, 1, 1, 12, 34, 59.999_999_999, Utc::default()),
+            ),
             (
                 "2024-02-29T00:15:56.5+05:30",
                 DateTime::<Gregorian, _>::new(2024, 2, 29, 0, 15, 56.5, Utc::positive(5, 30)?),

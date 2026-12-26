@@ -1,24 +1,53 @@
 //! The time systems supported by SPICE.
 use std::borrow::Cow;
+use std::ffi::CStr;
 
 mod sealed {
     pub trait Sealed {}
     impl Sealed for super::Tdt {}
     impl Sealed for super::Tdb {}
     impl Sealed for super::Utc {}
+    impl Sealed for super::Tai {}
+    impl Sealed for super::Gps {}
 }
 
-/// See [SPICE Time Subsystem](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/time.html).
-pub trait System: Default + sealed::Sealed {
-    fn system_name() -> &'static str;
+/// A built-in [SPICE time system](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/time.html).
+pub trait TimeSystem: Copy + Default + sealed::Sealed {
+    /// SPICE time system identifier.
+    const NAME: &'static CStr;
+
+    /// The SPICE system label as a Rust string.
+    fn name() -> &'static str {
+        Self::NAME.to_str().unwrap()
+    }
+}
+
+/// A time system supported by SPICE's time string parsing and formatting routines.
+pub trait FormattableTimeSystem: TimeSystem {
+    /// The TIMOUT marker without the leading `::`, including any UTC offset.
     fn meta_marker(&self) -> Cow<'static, str>;
 }
 
-/// Terrestrial Dynamical Time (TDT).
-///
-/// Note: TDT and TT represent the same time system
+/// A time system supported by SPICE's uniform time conversion routines.
+pub trait UniformTimeSystem: TimeSystem {}
+
+/// An input system for [super::TimeOps::delta_et]. This trait is sealed.
+pub trait DeltaEtTimeSystem: TimeSystem {
+    /// Epoch type accepted by DELTET.
+    const EPOCH_TYPE: &'static CStr;
+}
+
+/// Terrestrial Dynamical Time (TDT), also known as Terrestrial Time (TT).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub struct Tdt;
+
+/// International Atomic Time (TAI).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub struct Tai;
+
+/// Global Positioning System time (GPS).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub struct Gps;
 
 /// Barycentric Dynamical Time (TDB).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
@@ -41,34 +70,55 @@ pub struct Utc {
     minutes: u8,
 }
 
-impl System for Tdt {
-    fn system_name() -> &'static str {
-        "TDT"
-    }
+impl TimeSystem for Tdt {
+    const NAME: &'static CStr = c"TDT";
+}
 
+impl TimeSystem for Tdb {
+    const NAME: &'static CStr = c"TDB";
+}
+
+impl TimeSystem for Tai {
+    const NAME: &'static CStr = c"TAI";
+}
+
+impl TimeSystem for Gps {
+    const NAME: &'static CStr = c"GPS";
+}
+
+impl TimeSystem for Utc {
+    const NAME: &'static CStr = c"UTC";
+}
+
+impl DeltaEtTimeSystem for Tdb {
+    const EPOCH_TYPE: &'static CStr = c"ET";
+}
+
+impl DeltaEtTimeSystem for Utc {
+    const EPOCH_TYPE: &'static CStr = c"UTC";
+}
+
+impl UniformTimeSystem for Tdt {}
+impl UniformTimeSystem for Tdb {}
+impl UniformTimeSystem for Tai {}
+impl UniformTimeSystem for Gps {}
+
+impl FormattableTimeSystem for Tdt {
     fn meta_marker(&self) -> Cow<'static, str> {
-        "TDT".into()
+        Self::name().into()
     }
 }
 
-impl System for Tdb {
-    fn system_name() -> &'static str {
-        "TDB"
-    }
-
+impl FormattableTimeSystem for Tdb {
     fn meta_marker(&self) -> Cow<'static, str> {
-        "TDB".into()
+        Self::name().into()
     }
 }
 
-impl System for Utc {
-    fn system_name() -> &'static str {
-        "UTC"
-    }
-
+impl FormattableTimeSystem for Utc {
     fn meta_marker(&self) -> Cow<'static, str> {
         let sign = if self.negative { '-' } else { '+' };
-        format!("UTC{sign}{}:{}", self.hours, self.minutes).into()
+        format!("{}{sign}{}:{}", Self::name(), self.hours, self.minutes).into()
     }
 }
 
@@ -115,6 +165,14 @@ impl Utc {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use static_assertions::assert_not_impl_any;
+
+    assert_not_impl_any!(Utc: UniformTimeSystem);
+    assert_not_impl_any!(Tdt: DeltaEtTimeSystem);
+    assert_not_impl_any!(Tai: DeltaEtTimeSystem);
+    assert_not_impl_any!(Gps: DeltaEtTimeSystem);
+    assert_not_impl_any!(Tai: FormattableTimeSystem);
+    assert_not_impl_any!(Gps: FormattableTimeSystem);
 
     #[test]
     fn utc_offset_boundaries() {
