@@ -12,3 +12,7 @@
 
 - Hide cell implementation, provide safer Window and integer Sets only.
 - Full coverage of frame and body/surface functions.
+
+## 0.4.0
+
+- Improved time APIs

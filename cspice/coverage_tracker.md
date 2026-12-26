@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **68** have public Rust wrappers, **6** are used only by internal error handlers, **554** are unimplemented, and **23** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **69** have public Rust wrappers, **6** are used only by internal error handlers, **553** are unimplemented, and **23** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -237,15 +237,15 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`j2000_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/j2000_c.html) | Unimplemented |
 | [`j2100_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/j2100_c.html) | Unimplemented |
 | [`jyear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/jyear_c.html) | Unimplemented |
-| [`str2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html) | Implemented — [`TimeOps::string_to_et`](src/time/mod.rs#L67) |
-| [`timdef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html) | Implemented — [`TimeOps::set_default_calendar`](src/time/mod.rs#L80) |
-| [`timout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html) | Implemented — [`TimeOps::time_out`](src/time/mod.rs#L47) |
+| [`str2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html) | Implemented — [`TimeOps::string_to_et`](src/time/mod.rs#L60) |
+| [`timdef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html) | Implemented — [`TimeOps::set_default_calendar`](src/time/mod.rs#L73) |
+| [`timout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html) | Implemented — [`TimeOps::time_out`](src/time/mod.rs#L40) |
 | [`tparch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparch_c.html) | Unimplemented |
 | [`tparse_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparse_c.html) | Unimplemented |
 | [`tpictr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tpictr_c.html) | Unimplemented |
 | [`tsetyr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tsetyr_c.html) | Unimplemented |
 | [`tyear_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tyear_c.html) | Unimplemented |
-| [`unitim_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unitim_c.html) | Unimplemented |
+| [`unitim_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/unitim_c.html) | Implemented — [`TimeOps::convert_uniform_time`](src/time/uniform.rs#L52) |
 | [`utc2et_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/utc2et_c.html) | Unimplemented |
 
 ## Reference frames

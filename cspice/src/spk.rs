@@ -28,7 +28,7 @@ impl SpkOps {
         unsafe {
             spkpos_c(
                 target.into_spice_str()?.as_spice_ptr(),
-                et.0,
+                et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
@@ -58,7 +58,7 @@ impl SpkOps {
         unsafe {
             spkez_c(
                 target,
-                et.0,
+                et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body,
@@ -88,7 +88,7 @@ impl SpkOps {
         unsafe {
             spkezp_c(
                 target,
-                et.0,
+                et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body,
@@ -118,7 +118,7 @@ impl SpkOps {
         unsafe {
             spkezr_c(
                 target.into_spice_str()?.as_spice_ptr(),
-                et.0,
+                et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_spice_char(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
@@ -137,7 +137,7 @@ mod tests {
     use crate::tests::cspice_with_test_data;
 
     const EPSILON: f64 = 1e-10;
-    const ETS: [Et; 3] = [Et(0.0), Et(3600.0), Et(120000.0)];
+    const ETS: [Et; 3] = [Et::new(0.0), Et::new(3600.0), Et::new(120000.0)];
     const LTS: [SpiceDouble; 3] = [
         1.3423106094958182f64,
         1.342693954033622f64,

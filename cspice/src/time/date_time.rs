@@ -3,7 +3,7 @@ use crate::error::get_last_error;
 use crate::string::CStrExt;
 use crate::time::calendar::Calendar;
 use crate::time::julian_date::JulianDate;
-use crate::time::system::System;
+use crate::time::system::FormattableTimeSystem;
 use crate::time::{Et, TimeOps, CALENDAR};
 use crate::Error;
 use cspice_sys::{timdef_c, SpiceInt};
@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 
 /// An instant in time, typically expressed as a date and time of day.
 #[derive(Copy, Clone, Debug, PartialEq)]
-pub struct DateTime<T: Calendar, S: System> {
+pub struct DateTime<T: Calendar, S: FormattableTimeSystem> {
     /// Astronomical year, with year 0 representing 1 BC.
     pub year: i32,
     pub month: u8,
@@ -24,7 +24,7 @@ pub struct DateTime<T: Calendar, S: System> {
     calendar: PhantomData<T>,
 }
 
-impl<C: Calendar, S: System> DateTime<C, S> {
+impl<C: Calendar, S: FormattableTimeSystem> DateTime<C, S> {
     #[inline]
     pub fn new(
         year: i32,
@@ -66,7 +66,7 @@ impl<C: Calendar, S: System> DateTime<C, S> {
 
 impl TimeOps {
     /// Convert ephemeris time to a calendar date and time in the specified system.
-    pub fn et_to_date_time<C: Calendar, S: System>(
+    pub fn et_to_date_time<C: Calendar, S: FormattableTimeSystem>(
         &self,
         et: Et,
         system: S,
@@ -83,7 +83,10 @@ impl TimeOps {
     }
 
     /// Convert a calendar date and time to ephemeris time (TDB).
-    pub fn date_time_to_et<C: Calendar, S: System>(&self, dt: DateTime<C, S>) -> Result<Et, Error> {
+    pub fn date_time_to_et<C: Calendar, S: FormattableTimeSystem>(
+        &self,
+        dt: DateTime<C, S>,
+    ) -> Result<Et, Error> {
         // Get default calendar setting
         let mut original_cal = [0; 12];
         unsafe {
@@ -125,7 +128,7 @@ impl TimeOps {
     }
 
     /// Convert a Julian date using the default offset of its time system.
-    pub fn julian_date_to_date_time<C: Calendar, S: System>(
+    pub fn julian_date_to_date_time<C: Calendar, S: FormattableTimeSystem>(
         &self,
         jd: JulianDate<S>,
     ) -> Result<DateTime<C, S>, Error> {
@@ -133,7 +136,7 @@ impl TimeOps {
     }
 }
 
-impl<C: Calendar, S: System> Display for DateTime<C, S> {
+impl<C: Calendar, S: FormattableTimeSystem> Display for DateTime<C, S> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(
             f,

@@ -3,6 +3,8 @@
 mod chrono;
 mod date_time;
 mod julian_date;
+mod seconds_past_j2000;
+mod uniform;
 
 pub mod calendar;
 pub mod system;
@@ -11,30 +13,21 @@ pub mod system;
 pub use chrono::ChronoError;
 pub use date_time::DateTime;
 pub use julian_date::JulianDate;
+pub use seconds_past_j2000::SecondsPastJ2000;
+pub use uniform::UniformTimeScale;
 
 use crate::common::SET;
 use crate::error::{get_last_error, Error};
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use calendar::Calendar;
-use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceDouble, SpiceInt};
-use derive_more::{From, Into};
+use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceInt};
 use std::ffi::CStr;
-use std::fmt::{Debug, Display, Formatter};
 use std::marker::PhantomData;
 
 pub(crate) static CALENDAR: &CStr = c"CALENDAR";
 
-/// Ephemeris Time (time in seconds past the ephemeris epoch J2000) (TDB).
-///
-/// See [ET Means TDB](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/FORTRAN/req/time.html#In%20the%20Toolkit%20ET%20Means%20TDB).
-#[derive(Copy, Clone, Debug, PartialEq, From, Into)]
-pub struct Et(pub SpiceDouble);
-
-impl Display for Et {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ET {}", self.0)
-    }
-}
+/// Ephemeris time in TDB seconds past J2000.
+pub type Et = SecondsPastJ2000<system::Tdb>;
 
 /// Time conversions available through [`crate::CSpice::time`].
 pub struct TimeOps(pub(crate) PhantomData<*mut ()>);
@@ -50,7 +43,7 @@ impl TimeOps {
         let mut buffer = [0; 257];
         unsafe {
             timout_c(
-                et.0,
+                et.value,
                 picture.into_spice_str()?.as_spice_ptr(),
                 buffer.len() as SpiceInt,
                 buffer.as_mut_ptr(),
@@ -70,7 +63,7 @@ impl TimeOps {
             str2et_c(string.into_spice_str()?.as_spice_ptr(), &mut output);
         };
         get_last_error()?;
-        Ok(Et(output))
+        Ok(Et::new(output))
     }
 
     /// Sets the default calendar to use with input strings.
@@ -138,7 +131,7 @@ mod tests {
     fn test_et_to_jd() -> Result<(), Error> {
         let spice = cspice_with_test_data();
         assert_eq!(
-            spice.time().et_to_julian_date(Et(0.0))?,
+            spice.time().et_to_julian_date(Et::new(0.0))?,
             JulianDate::<Tdb>::new(2451545.0)
         );
         Ok(())
