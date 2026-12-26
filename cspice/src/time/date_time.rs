@@ -14,7 +14,7 @@ pub struct DateTime<T: Calendar, S: FormattableTimeSystem> {
     pub day: u8,
     pub hour: u8,
     pub minute: u8,
-    pub second: f32,
+    pub second: f64,
     pub system: S,
     calendar: PhantomData<T>,
 }
@@ -27,7 +27,7 @@ impl<C: Calendar, S: FormattableTimeSystem> DateTime<C, S> {
         day: u8,
         hour: u8,
         minute: u8,
-        second: f32,
+        second: f64,
         system: S,
     ) -> Self {
         Self {
@@ -61,6 +61,8 @@ impl<C: Calendar, S: FormattableTimeSystem> DateTime<C, S> {
 
 impl TimeOps {
     /// Convert ephemeris time to a calendar date and time in the specified system.
+    /// TIMOUT rounds to nine fractional digits. The precision of the input
+    /// ephemeris time decreases with distance from J2000.
     pub fn et_to_date_time<C: Calendar, S: FormattableTimeSystem>(
         &self,
         et: Et,
@@ -68,7 +70,7 @@ impl TimeOps {
     ) -> Result<DateTime<C, S>, Error> {
         // Extra # characters widen the year field to avoid TIMOUT's **** overflow marker.
         let picture = format!(
-            "ERA:YYYY######:MM:DD:HR:MN:SC.##### ::{} ::{}",
+            "ERA:YYYY######:MM:DD:HR:MN:SC.######### ::{} ::{} ::RND",
             system.meta_marker(),
             C::short_name()
         );
@@ -83,7 +85,7 @@ impl TimeOps {
         dt: DateTime<C, S>,
     ) -> Result<Et, Error> {
         let year = if dt.year > 0 {
-            dt.year.to_string()
+            format!("{} AD", dt.year)
         } else {
             format!("{} BC", 1 - i64::from(dt.year))
         };
@@ -155,9 +157,31 @@ mod tests {
     }
 
     #[test]
+    fn fractional_seconds_round_trip() -> Result<(), Error> {
+        let spice = cspice_with_test_data();
+        for second in [0.1, 1.123_456_789, 55.12345, 59.99] {
+            let dt = DateTime::<Gregorian, _>::new(2000, 1, 1, 12, 0, second, Tdb);
+            let et = spice.time().date_time_to_et(dt)?;
+            assert_eq!(spice.time().et_to_date_time::<Gregorian, _>(et, Tdb)?, dt);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rounding_carries_into_next_day() -> Result<(), Error> {
+        let spice = cspice_with_test_data();
+        let et = Et::new(43_200.0 - 0.2e-9);
+        assert_eq!(
+            spice.time().et_to_date_time::<Gregorian, _>(et, Tdb)?,
+            DateTime::new(2000, 1, 2, 0, 0, 0.0, Tdb)
+        );
+        Ok(())
+    }
+
+    #[test]
     fn extended_years_round_trip() -> Result<(), Error> {
         let spice = cspice_with_test_data();
-        for year in [-40_000, 11_000, 40_000, 1_000_000] {
+        for year in [-40_000, -1, 0, 1, 99, 999, 1000, 11_000, 40_000, 1_000_000] {
             let dt = DateTime::<Gregorian, _>::new(year, 1, 1, 0, 0, 0.0, Tdb);
             let et = spice.time().date_time_to_et(dt)?;
             assert_eq!(spice.time().et_to_date_time::<Gregorian, _>(et, Tdb)?, dt);
