@@ -1,9 +1,9 @@
-use super::{Et, TimeOps};
+use super::{system::Utc, Et, SecondsPastJ2000, TimeOps};
 use crate::common::as_bool;
 use crate::error::get_last_error;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use crate::{Error, SpiceError};
-use cspice_sys::{et2utc_c, str2et_c, timout_c, tpictr_c, SpiceInt};
+use cspice_sys::{et2utc_c, str2et_c, timout_c, tparse_c, tpictr_c, SpiceInt};
 use std::ffi::CStr;
 
 /// Predefined formats for [TimeOps::et_to_utc].
@@ -33,6 +33,20 @@ impl UtcFormat {
     }
 }
 
+/// Errors parsing formal UTC seconds with [TimeOps::parse_utc_seconds].
+#[derive(Debug, Clone, thiserror::Error)]
+pub enum TimeParseError {
+    /// CSPICE could not interpret the time string and returned a diagnostic.
+    #[error("{0}")]
+    InvalidTime(String),
+    /// The input contained a NUL byte.
+    #[error(transparent)]
+    Nul(#[from] std::ffi::NulError),
+    /// CSPICE reported a failure through its error subsystem.
+    #[error(transparent)]
+    Spice(#[from] SpiceError),
+}
+
 /// Errors inferring a format picture with [TimeOps::infer_time_picture].
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum TimePictureError {
@@ -59,6 +73,39 @@ impl TimeOps {
         };
         get_last_error()?;
         Ok(Et::new(output))
+    }
+
+    /// Parse a Gregorian calendar date or Julian date as UTC seconds past
+    /// J2000 without a leap seconds kernel. Omit time system and zone labels.
+    ///
+    /// Each day counts as 86,400 seconds. Use [Self::string_to_et] to preserve
+    /// leap seconds or interpret time system and zone labels.
+    /// [Self::set_time_component_checks] controls range checking and
+    /// [Self::set_year_expansion_start] controls abbreviated years.
+    ///
+    /// See [tparse_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparse_c.html).
+    pub fn parse_utc_seconds(
+        &self,
+        string: impl TryIntoSpiceStr,
+    ) -> Result<SecondsPastJ2000<Utc>, TimeParseError> {
+        let mut seconds = 0.0;
+        let mut message = [0; 321];
+        unsafe {
+            tparse_c(
+                string.into_spice_str()?.as_spice_ptr(),
+                message.len() as SpiceInt,
+                &mut seconds,
+                message.as_mut_ptr(),
+            );
+        }
+        get_last_error()?;
+        let message = c_str_from_buffer(&message);
+        if !message.is_empty() {
+            return Err(TimeParseError::InvalidTime(
+                message.to_string_lossy().into_owned(),
+            ));
+        }
+        Ok(SecondsPastJ2000::new(seconds))
     }
 
     /// Convert Ephemeris Time to a different time format.
@@ -139,9 +186,41 @@ impl TimeOps {
 
 #[cfg(test)]
 mod tests {
-    use super::{TimePictureError, UtcFormat};
+    use super::{TimeParseError, TimePictureError, UtcFormat};
     use crate::tests::cspice_with_test_data;
     use crate::{CSpice, Error};
+
+    #[test]
+    fn parse_utc_seconds() -> Result<(), TimeParseError> {
+        use googletest::prelude::*;
+        let spice = CSpice::acquire();
+        let utc = spice.time().parse_utc_seconds("2000 JAN 01 12:00:00.125")?;
+        assert_that!(utc.value, near(0.125, 1e-9));
+        let jd = spice.time().parse_utc_seconds("JD 2451544.5")?;
+        assert_that!(jd.value, near(-43200.0, 1e-9));
+        assert_eq!(
+            spice.time().parse_utc_seconds("2016 DEC 31 23:59:60")?,
+            spice.time().parse_utc_seconds("2017 JAN 01 00:00:00")?
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn parse_utc_seconds_errors() {
+        let spice = CSpice::acquire();
+        assert!(matches!(
+            spice.time().parse_utc_seconds("bad\0date"),
+            Err(TimeParseError::Nul(_))
+        ));
+        assert!(matches!(
+            spice.time().parse_utc_seconds(""),
+            Err(TimeParseError::Spice(_))
+        ));
+        assert!(matches!(
+            spice.time().parse_utc_seconds("2000 JAN 01 TDB"),
+            Err(TimeParseError::InvalidTime(message)) if !message.is_empty()
+        ));
+    }
 
     #[test]
     fn infer_time_picture() -> Result<(), TimePictureError> {

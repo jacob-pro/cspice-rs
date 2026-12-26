@@ -1,5 +1,5 @@
 use super::system::{FormattableTimeSystem, Utc};
-use super::{Et, TimeOps, J2000, SECONDS_PER_DAY};
+use super::{Et, SecondsPastJ2000, TimeOps, J2000, SECONDS_PER_DAY};
 use crate::SpiceError;
 use cspice_sys::SpiceDouble;
 use std::fmt::{Display, Formatter};
@@ -55,8 +55,8 @@ impl TimeOps {
     /// For a Julian date shared by a positive leap second and the first second
     /// of the next day, SPICE selects the latter.
     pub fn utc_julian_date_to_et(&self, jd: JulianDate<Utc>) -> Result<Et, SpiceError> {
-        let utc = (jd.value - J2000) * SECONDS_PER_DAY;
-        Ok(Et::new(utc + self.delta_et_at(utc, c"UTC")?))
+        let utc = SecondsPastJ2000::<Utc>::new((jd.value - J2000) * SECONDS_PER_DAY);
+        Ok(Et::new(utc.value + self.delta_et(utc)?))
     }
 }
 

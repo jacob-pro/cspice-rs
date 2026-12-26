@@ -3,7 +3,7 @@ use crate::common::{GET, SET};
 use crate::error::get_last_error;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use crate::{Error, SpiceError};
-use cspice_sys::{timdef_c, tsetyr_c, SpiceInt};
+use cspice_sys::{timdef_c, tparch_c, tsetyr_c, SpiceInt};
 use std::ffi::{CStr, CString};
 
 /// Time defaults are process-wide and persist after the handle is dropped.
@@ -105,10 +105,22 @@ impl TimeOps {
         Ok(())
     }
 
-    /// Set the first year of the 100-year window that [Self::string_to_et]
-    /// uses to expand abbreviated years. N0067 defaults to 1969 through 2068
-    /// and ignores non-positive values. With a start year of 1980, `75`
-    /// expands to 2075 and `80` expands to 1980.
+    /// Control whether [Self::parse_utc_seconds] rejects out-of-range components.
+    ///
+    /// By default, CSPICE normalizes dates such as `1993 FEB 35` to `1993 MAR 07`.
+    /// Pass `true` to reject such dates or `false` to restore permissive parsing.
+    ///
+    /// See [tparch_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tparch_c.html).
+    pub fn set_time_component_checks(&self, enabled: bool) {
+        let setting = if enabled { c"YES" } else { c"NO" };
+        unsafe { tparch_c(setting.as_spice_ptr()) };
+        get_last_error().expect("valid TPARCH setting");
+    }
+
+    /// Set the first year of the 100-year window used by [Self::string_to_et]
+    /// and [Self::parse_utc_seconds] to expand abbreviated years.
+    /// N0067 defaults to 1969 through 2068 and ignores non-positive values.
+    /// With a start year of 1980, `75` expands to 2075 and `80` expands to 1980.
     ///
     /// It does not change how [Self::et_to_string] displays years.
     ///
@@ -124,6 +136,7 @@ mod tests {
     use crate::tests::cspice_with_test_data;
     use crate::time::calendar::{Gregorian, Julian};
     use crate::time::system::{Tdb, Utc};
+    use crate::time::TimeParseError;
     use crate::{CSpice, Error};
 
     #[test]
@@ -141,6 +154,21 @@ mod tests {
         assert_eq!(spice.time().default_time_system().as_deref(), Some(c"TDB"));
         assert_eq!(spice.time().default_time_zone(), None);
         spice.time().set_default_time_system::<Utc>();
+        Ok(())
+    }
+
+    #[test]
+    fn time_component_checks() -> Result<(), TimeParseError> {
+        let spice = CSpice::acquire();
+        let date = "1993 FEB 35";
+        spice.time().set_time_component_checks(true);
+        let strict = spice.time().parse_utc_seconds(date);
+        spice.time().set_time_component_checks(false);
+        assert!(matches!(strict, Err(TimeParseError::InvalidTime(_))));
+        assert_eq!(
+            spice.time().parse_utc_seconds(date)?,
+            spice.time().parse_utc_seconds("1993 MAR 07")?
+        );
         Ok(())
     }
 

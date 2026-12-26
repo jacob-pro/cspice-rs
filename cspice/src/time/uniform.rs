@@ -75,6 +75,7 @@ mod tests {
     use static_assertions::assert_not_impl_any;
 
     assert_not_impl_any!(JulianDate<Utc>: UniformTimeScale);
+    assert_not_impl_any!(SecondsPastJ2000<Utc>: UniformTimeScale);
 
     #[test]
     fn uniform_time_scale_names() {

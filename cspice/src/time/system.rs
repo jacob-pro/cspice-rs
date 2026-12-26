@@ -22,7 +22,7 @@ pub trait TimeSystem: Copy + Default + sealed::Sealed {
     }
 }
 
-/// A time system supported by SPICE for parsing and formatting calendar dates and Julian dates.
+/// A time system supported by SPICE's time string parsing and formatting routines.
 pub trait FormattableTimeSystem: TimeSystem {
     /// The TIMOUT marker without the leading `::`, including any UTC offset.
     fn meta_marker(&self) -> Cow<'static, str>;
@@ -30,6 +30,12 @@ pub trait FormattableTimeSystem: TimeSystem {
 
 /// A time system supported by SPICE's uniform time conversion routines.
 pub trait UniformTimeSystem: TimeSystem {}
+
+/// An input system for [super::TimeOps::delta_et]. This trait is sealed.
+pub trait DeltaEtTimeSystem: TimeSystem {
+    /// Epoch type accepted by DELTET.
+    const EPOCH_TYPE: &'static CStr;
+}
 
 /// Terrestrial Dynamical Time (TDT), also known as Terrestrial Time (TT).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
@@ -82,6 +88,14 @@ impl TimeSystem for Gps {
 
 impl TimeSystem for Utc {
     const NAME: &'static CStr = c"UTC";
+}
+
+impl DeltaEtTimeSystem for Tdb {
+    const EPOCH_TYPE: &'static CStr = c"ET";
+}
+
+impl DeltaEtTimeSystem for Utc {
+    const EPOCH_TYPE: &'static CStr = c"UTC";
 }
 
 impl UniformTimeSystem for Tdt {}
@@ -154,6 +168,9 @@ mod tests {
     use static_assertions::assert_not_impl_any;
 
     assert_not_impl_any!(Utc: UniformTimeSystem);
+    assert_not_impl_any!(Tdt: DeltaEtTimeSystem);
+    assert_not_impl_any!(Tai: DeltaEtTimeSystem);
+    assert_not_impl_any!(Gps: DeltaEtTimeSystem);
     assert_not_impl_any!(Tai: FormattableTimeSystem);
     assert_not_impl_any!(Gps: FormattableTimeSystem);
 
