@@ -111,12 +111,12 @@ impl<'t> CSpice<'t> {
     /// The lock is reentrant. The same thread can acquire multiple handles,
     /// each of which holds the lock until dropped.
     pub fn acquire() -> CSpice<'t> {
-        let guard = SPICE_LOCK.lock();
-        if !guard.get() {
+        let initialized = SPICE_LOCK.lock();
+        if !initialized.get() {
             unsafe { Self::initialize() }
-            guard.set(true);
+            initialized.set(true);
         }
-        Self::new(Some(guard))
+        Self::new(Some(initialized))
     }
 
     /// Manually configures CSPICE for use with Rust. You need to call this function before
