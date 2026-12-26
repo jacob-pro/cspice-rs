@@ -57,14 +57,19 @@ pub struct CoordinateOps(pub(crate) PhantomData<*mut ()>);
 
 impl CoordinateOps {
     /// See [recazl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html)
-    pub fn rect_to_azel(&self, rect: Rectangular, azccw: bool, elplsz: bool) -> AzEl {
+    pub fn rect_to_azel(
+        &self,
+        rect: Rectangular,
+        azimuth_counterclockwise: bool,
+        elevation_positive_z: bool,
+    ) -> AzEl {
         let mut rect: [SpiceDouble; 3] = rect.into();
         let mut az_el = AzEl::default();
         unsafe {
             recazl_c(
                 rect.as_mut_ptr(),
-                azccw as SpiceBoolean,
-                elplsz as SpiceBoolean,
+                azimuth_counterclockwise as SpiceBoolean,
+                elevation_positive_z as SpiceBoolean,
                 &mut az_el.range,
                 &mut az_el.az,
                 &mut az_el.el,
@@ -74,15 +79,20 @@ impl CoordinateOps {
     }
 
     /// See [azlrec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html)
-    pub fn azel_to_rect(&self, azel: AzEl, azccw: bool, elplsz: bool) -> Rectangular {
+    pub fn azel_to_rect(
+        &self,
+        azel: AzEl,
+        azimuth_counterclockwise: bool,
+        elevation_positive_z: bool,
+    ) -> Rectangular {
         let mut rect = [0.0f64; 3];
         unsafe {
             azlrec_c(
                 azel.range,
                 azel.az,
                 azel.el,
-                azccw as SpiceBoolean,
-                elplsz as SpiceBoolean,
+                azimuth_counterclockwise as SpiceBoolean,
+                elevation_positive_z as SpiceBoolean,
                 rect.as_mut_ptr(),
             )
         };
@@ -206,7 +216,11 @@ mod tests {
         azel_rect_conversion(&TEST_DATA_T_T, true, true);
     }
 
-    fn azel_rect_conversion(test_data: &[[f64; 6]; 11], azccw: bool, elplsz: bool) {
+    fn azel_rect_conversion(
+        test_data: &[[f64; 6]; 11],
+        azimuth_counterclockwise: bool,
+        elevation_positive_z: bool,
+    ) {
         let spice = CSpice::acquire();
         for test in test_data.iter() {
             let azel = AzEl {
@@ -214,11 +228,19 @@ mod tests {
                 az: test[4].to_radians(),
                 el: test[5].to_radians(),
             };
-            let rect = spice.coordinates().azel_to_rect(azel, azccw, elplsz);
+            let rect = spice.coordinates().azel_to_rect(
+                azel,
+                azimuth_counterclockwise,
+                elevation_positive_z,
+            );
             assert!((rect.x - test[0]).abs() < EPSILON);
             assert!((rect.y - test[1]).abs() < EPSILON);
             assert!((rect.z - test[2]).abs() < EPSILON);
-            let azel_ = spice.coordinates().rect_to_azel(rect, azccw, elplsz);
+            let azel_ = spice.coordinates().rect_to_azel(
+                rect,
+                azimuth_counterclockwise,
+                elevation_positive_z,
+            );
             assert!((azel_.range - test[3]).abs() < EPSILON);
             assert!((azel_.az - test[4].to_radians()).abs() < EPSILON);
             assert!((azel_.el - test[5].to_radians()).abs() < EPSILON);
