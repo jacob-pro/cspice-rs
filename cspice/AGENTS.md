@@ -6,3 +6,4 @@
 - Use googletest for float assertions.
 - Use `get_last_error().expect()` for functions where every possible error is prevented by the Rust wrapper itself.
 - Prefer returning CString from wrappers when the output is likely to be passed back to CSPICE (avoiding reallocation) or its original encoding must be preserved.
+- For string input enums implement function `pub(crate) fn as_c_str(&self) -> &'static CStr`.
