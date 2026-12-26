@@ -2,8 +2,11 @@
 #[cfg(feature = "chrono")]
 mod chrono;
 mod date_time;
+mod defaults;
 mod julian_date;
+mod local_solar_time;
 mod seconds_past_j2000;
+mod time_strings;
 mod uniform;
 
 pub mod calendar;
@@ -13,22 +16,20 @@ pub mod system;
 pub use chrono::ChronoError;
 pub use date_time::DateTime;
 pub use julian_date::JulianDate;
+pub use local_solar_time::{LocalSolarTime, LongitudeConvention};
 pub use seconds_past_j2000::SecondsPastJ2000;
+pub use time_strings::{TimePictureError, UtcFormat};
 pub use uniform::UniformTimeScale;
 
-use crate::common::SET;
 pub use crate::constants::{
     B1900, B1950, J1900, J1950, J2000, J2100, SECONDS_PER_DAY, SECONDS_PER_JULIAN_YEAR,
     SECONDS_PER_TROPICAL_YEAR,
 };
-use crate::error::{get_last_error, Error};
-use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
-use calendar::Calendar;
-use cspice_sys::{str2et_c, timdef_c, timout_c, SpiceInt};
-use std::ffi::CStr;
+use crate::error::get_last_error;
+use crate::string::CStrExt;
+use crate::SpiceError;
+use cspice_sys::{deltet_c, SpiceDouble};
 use std::marker::PhantomData;
-
-pub(crate) static CALENDAR: &CStr = c"CALENDAR";
 
 /// Ephemeris time in TDB seconds past J2000.
 pub type Et = SecondsPastJ2000<system::Tdb>;
@@ -37,129 +38,29 @@ pub type Et = SecondsPastJ2000<system::Tdb>;
 pub struct TimeOps(pub(crate) PhantomData<*mut ()>);
 
 impl TimeOps {
-    /// Convert Ephemeris Time to a different time format.
+    /// Return ET minus UTC in seconds at the given ephemeris time.
+    /// Requires a leap seconds kernel.
     ///
-    /// See [timout_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timout_c.html).
-    #[inline]
-    pub fn time_out(&self, et: Et, picture: impl TryIntoSpiceStr) -> Result<String, Error> {
-        // CSPICE N0067 limits the format picture to 255 bytes and formatted output to 256 bytes.
-        // Allow one extra byte for the NUL terminator in addition to the 256 output bytes.
-        let mut buffer = [0; 257];
-        unsafe {
-            timout_c(
-                et.value,
-                picture.into_spice_str()?.as_spice_ptr(),
-                buffer.len() as SpiceInt,
-                buffer.as_mut_ptr(),
-            );
-        };
+    /// See [deltet_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/deltet_c.html).
+    pub fn delta_et(&self, et: Et) -> Result<SpiceDouble, SpiceError> {
+        let mut delta = 0.0;
+        unsafe { deltet_c(et.value, c"ET".as_spice_ptr(), &mut delta) };
         get_last_error()?;
-        Ok(c_str_from_buffer(&buffer).to_string_lossy().into_owned())
-    }
-
-    /// Convert a time string to Ephemeris Time (TDB)
-    ///
-    /// See [str2et_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/str2et_c.html)
-    #[inline]
-    pub fn string_to_et(&self, string: impl TryIntoSpiceStr) -> Result<Et, Error> {
-        let mut output = 0f64;
-        unsafe {
-            str2et_c(string.into_spice_str()?.as_spice_ptr(), &mut output);
-        };
-        get_last_error()?;
-        Ok(Et::new(output))
-    }
-
-    /// Sets the default calendar to use with input strings.
-    ///
-    /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
-    #[inline]
-    pub fn set_default_calendar<C: Calendar>(&self) {
-        unsafe {
-            timdef_c(
-                SET.as_spice_ptr(),
-                CALENDAR.as_spice_ptr(),
-                0,
-                C::name().as_spice_ptr(),
-            );
-        };
-        get_last_error().unwrap();
+        Ok(delta)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::tests::cspice_with_test_data;
-    use crate::time::calendar::{Gregorian, Julian, Mixed};
-    use crate::time::system::{Tdb, Utc};
+    use crate::Error;
 
     #[test]
-    fn failed_conversion_restores_default_calendar() -> Result<(), Error> {
+    fn delta_et() -> Result<(), Error> {
+        use googletest::prelude::*;
         let spice = cspice_with_test_data();
-        let timestamp = "2000 JAN 01 12:00:00 TDB";
-        let before = spice.time().string_to_et(timestamp)?;
-        let invalid = DateTime::<Julian, _>::new(2000, 99, 99, 0, 0, 0.0, Tdb);
-        assert!(spice.time().date_time_to_et(invalid).is_err());
-        assert!(spice.time().date_time_to_julian_date(invalid).is_err());
-        assert_eq!(spice.time().string_to_et(timestamp)?, before);
-        Ok(())
-    }
-
-    #[test]
-    fn negative_subhour_offset_round_trip() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
-        let offset = Utc::negative(0, 30).unwrap();
-        let local = DateTime::<Gregorian, _>::new(2000, 1, 1, 11, 30, 0.0, offset);
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00 UTC")?;
-        assert_eq!(spice.time().date_time_to_et(local)?, et);
-        assert_eq!(
-            spice.time().et_to_date_time::<Gregorian, _>(et, offset)?,
-            local
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn extended_years_round_trip() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
-        for year in [-40_000, 11_000, 40_000, 1_000_000] {
-            let dt = DateTime::<Gregorian, _>::new(year, 1, 1, 0, 0, 0.0, Tdb);
-            let et = spice.time().date_time_to_et(dt)?;
-            assert_eq!(spice.time().et_to_date_time::<Gregorian, _>(et, Tdb)?, dt);
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn test_et_to_jd() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
-        assert_eq!(
-            spice.time().et_to_julian_date(Et::new(0.0))?,
-            JulianDate::<Tdb>::new(J2000)
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn test_jd_to_date_time() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
-        let jd = JulianDate::<Tdb>::new(1502273.5);
-        let dt = spice.time().julian_date_to_date_time::<Mixed, _>(jd)?;
-        assert_eq!(dt, DateTime::new(-599, 1, 1, 0, 0, 0.0, Tdb));
-        Ok(())
-    }
-
-    #[test]
-    fn test_date_time_to_jd() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
-        let jd = JulianDate::<Utc>::new(1502273.5);
-        let utc = DateTime::<Mixed, _>::new(-599, 1, 1, 0, 0, 0.0, Utc::default());
-        let local = DateTime::<Mixed, _>::new(-599, 1, 1, 3, 0, 0.0, Utc::positive(3, 0).unwrap());
-        let gregorian = DateTime::<Gregorian, _>::new(-600, 12, 26, 0, 0, 0.0, Utc::default());
-        assert_eq!(spice.time().date_time_to_julian_date(utc)?, jd);
-        assert_eq!(spice.time().date_time_to_julian_date(local)?, jd);
-        assert_eq!(spice.time().date_time_to_julian_date(gregorian)?, jd);
+        assert_that!(spice.time().delta_et(et)?, near(64.183927, 1e-6));
         Ok(())
     }
 }

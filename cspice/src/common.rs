@@ -1,8 +1,7 @@
 //! Shared types and conversions.
 use crate::coordinates::Rectangular;
-use crate::string::CStrExt;
 use crate::vector::Vector3D;
-use cspice_sys::{SpiceBoolean, SpiceChar, SpiceDouble, SPICEFALSE};
+use cspice_sys::{SpiceBoolean, SpiceDouble, SPICEFALSE};
 use derive_more::Into;
 use std::ffi::CStr;
 
@@ -29,19 +28,18 @@ pub enum AberrationCorrection {
 }
 
 impl AberrationCorrection {
-    pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
-        match &self {
-            AberrationCorrection::NONE => c"NONE",
-            AberrationCorrection::LT => c"LT",
-            AberrationCorrection::LT_S => c"LT+S",
-            AberrationCorrection::CN => c"CN",
-            AberrationCorrection::CN_S => c"CN+S",
-            AberrationCorrection::XLT => c"XLT",
-            AberrationCorrection::XLT_S => c"XLT+S",
-            AberrationCorrection::XCN => c"XCN",
-            AberrationCorrection::XCN_S => c"XCN+S",
+    pub(crate) fn as_c_str(&self) -> &'static CStr {
+        match self {
+            Self::NONE => c"NONE",
+            Self::LT => c"LT",
+            Self::LT_S => c"LT+S",
+            Self::CN => c"CN",
+            Self::CN_S => c"CN+S",
+            Self::XLT => c"XLT",
+            Self::XLT_S => c"XLT+S",
+            Self::XCN => c"XCN",
+            Self::XCN_S => c"XCN+S",
         }
-        .as_spice_ptr()
     }
 }
 

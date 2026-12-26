@@ -4,7 +4,8 @@ use crate::error::get_last_error;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
-use cspice_sys::{gfsep_c, SpiceChar, SpiceDouble, SpiceInt};
+use cspice_sys::{gfsep_c, SpiceDouble, SpiceInt};
+use std::ffi::CStr;
 use std::marker::PhantomData;
 
 #[derive(Copy, Clone, Debug)]
@@ -14,12 +15,11 @@ pub enum Shape {
 }
 
 impl Shape {
-    pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
-        match &self {
-            Shape::Sphere => c"SPHERE",
-            Shape::Point => c"POINT",
+    pub(crate) fn as_c_str(&self) -> &'static CStr {
+        match self {
+            Self::Sphere => c"SPHERE",
+            Self::Point => c"POINT",
         }
-        .as_spice_ptr()
     }
 }
 
@@ -35,17 +35,16 @@ pub enum RelationalOperator {
 }
 
 impl RelationalOperator {
-    pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
-        match &self {
-            RelationalOperator::GT => c">",
-            RelationalOperator::EQ => c"=",
-            RelationalOperator::LT => c"<",
-            RelationalOperator::AbsMax => c"ABSMAX",
-            RelationalOperator::AbsMin => c"ABSMIN",
-            RelationalOperator::LocalMax => c"LOCMAX",
-            RelationalOperator::LocalMin => c"LOCMIN",
+    pub(crate) fn as_c_str(&self) -> &'static CStr {
+        match self {
+            Self::GT => c">",
+            Self::EQ => c"=",
+            Self::LT => c"<",
+            Self::AbsMax => c"ABSMAX",
+            Self::AbsMin => c"ABSMIN",
+            Self::LocalMax => c"LOCMAX",
+            Self::LocalMin => c"LOCMIN",
         }
-        .as_spice_ptr()
     }
 }
 
@@ -79,14 +78,14 @@ impl GfOps {
         unsafe {
             gfsep_c(
                 body1.into_spice_str()?.as_spice_ptr(),
-                shape1.as_spice_char(),
+                shape1.as_c_str().as_spice_ptr(),
                 frame1.into_spice_str()?.as_spice_ptr(),
                 body2.into_spice_str()?.as_spice_ptr(),
-                shape2.as_spice_char(),
+                shape2.as_c_str().as_spice_ptr(),
                 frame2.into_spice_str()?.as_spice_ptr(),
-                aberration_correction.as_spice_char(),
+                aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
-                relational_operator.as_spice_char(),
+                relational_operator.as_c_str().as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,

@@ -52,7 +52,7 @@ impl TimeOps {
         et: Et,
     ) -> Result<JulianDate<S>, Error> {
         let picture = format!("JULIAND.############# ::{}", S::name());
-        let output = self.time_out(et, picture)?;
+        let output = self.et_to_string(et, picture)?;
         let value = output
             .trim()
             .parse()
@@ -72,5 +72,37 @@ impl TimeOps {
 impl<S: FormattableTimeSystem> Display for JulianDate<S> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "JD {} {}", S::name(), self.value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::cspice_with_test_data;
+    use crate::time::calendar::{Gregorian, Mixed};
+    use crate::time::system::{Tdb, Utc};
+    use crate::time::J2000;
+
+    #[test]
+    fn test_et_to_jd() -> Result<(), Error> {
+        let spice = cspice_with_test_data();
+        assert_eq!(
+            spice.time().et_to_julian_date(Et::new(0.0))?,
+            JulianDate::<Tdb>::new(J2000)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_date_time_to_jd() -> Result<(), Error> {
+        let spice = cspice_with_test_data();
+        let jd = JulianDate::<Utc>::new(1502273.5);
+        let utc = DateTime::<Mixed, _>::new(-599, 1, 1, 0, 0, 0.0, Utc::default());
+        let local = DateTime::<Mixed, _>::new(-599, 1, 1, 3, 0, 0.0, Utc::positive(3, 0).unwrap());
+        let gregorian = DateTime::<Gregorian, _>::new(-600, 12, 26, 0, 0, 0.0, Utc::default());
+        assert_eq!(spice.time().date_time_to_julian_date(utc)?, jd);
+        assert_eq!(spice.time().date_time_to_julian_date(local)?, jd);
+        assert_eq!(spice.time().date_time_to_julian_date(gregorian)?, jd);
+        Ok(())
     }
 }

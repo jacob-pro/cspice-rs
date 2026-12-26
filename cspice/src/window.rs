@@ -8,6 +8,7 @@ use cspice_sys::{
     wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfild_c, wnfltd_c, wnincd_c,
     wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceChar, SpiceDouble,
 };
+use std::ffi::CStr;
 use std::marker::PhantomData;
 
 /// Relation to test between two windows with [WindowOps::compare].
@@ -22,16 +23,15 @@ pub enum ComparisonOperator {
 }
 
 impl ComparisonOperator {
-    pub(crate) unsafe fn as_spice_char(&self) -> *mut SpiceChar {
-        match &self {
-            ComparisonOperator::EQ => c"=",
-            ComparisonOperator::NE => c"<>",
-            ComparisonOperator::LEQ => c"<=",
-            ComparisonOperator::LT => c"<",
-            ComparisonOperator::GEQ => c">=",
-            ComparisonOperator::GT => c">",
+    pub(crate) fn as_c_str(&self) -> &'static CStr {
+        match self {
+            Self::EQ => c"=",
+            Self::NE => c"<>",
+            Self::LEQ => c"<=",
+            Self::LT => c"<",
+            Self::GEQ => c">=",
+            Self::GT => c">",
         }
-        .as_spice_ptr()
     }
 }
 
@@ -297,7 +297,7 @@ impl WindowOps {
         let out = unsafe {
             wnreld_c(
                 window.as_mut_cell(),
-                comparison_op.as_spice_char(),
+                comparison_op.as_c_str().as_spice_ptr(),
                 other.as_mut_cell(),
             )
         };
