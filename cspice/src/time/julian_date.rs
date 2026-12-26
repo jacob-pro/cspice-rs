@@ -1,4 +1,4 @@
-use super::system::{FormattableTimeSystem, Utc};
+use super::system::{TimeSystem, Utc};
 use super::{Et, SecondsPastJ2000, TimeOps, J2000, SECONDS_PER_DAY};
 use crate::SpiceError;
 use cspice_sys::SpiceDouble;
@@ -12,29 +12,29 @@ use std::marker::PhantomData;
 ///
 /// See [Julian Date](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/time.html#Julian%20Date).
 #[derive(Copy, Clone, Debug, PartialEq)]
-pub struct JulianDate<S: FormattableTimeSystem> {
+pub struct JulianDate<S: TimeSystem> {
     pub value: SpiceDouble,
     scale: PhantomData<S>,
 }
 
-impl<S: FormattableTimeSystem> From<SpiceDouble> for JulianDate<S> {
+impl<S: TimeSystem> From<SpiceDouble> for JulianDate<S> {
     fn from(s: SpiceDouble) -> Self {
         JulianDate::new(s)
     }
 }
 
-impl<S: FormattableTimeSystem> From<JulianDate<S>> for SpiceDouble {
+impl<S: TimeSystem> From<JulianDate<S>> for SpiceDouble {
     fn from(jd: JulianDate<S>) -> Self {
         jd.value
     }
 }
 
-impl<S: FormattableTimeSystem> JulianDate<S> {
+impl<S: TimeSystem> JulianDate<S> {
     #[inline]
-    pub fn new(jd: SpiceDouble) -> Self {
+    pub const fn new(jd: SpiceDouble) -> Self {
         Self {
             value: jd,
-            scale: Default::default(),
+            scale: PhantomData,
         }
     }
 }
@@ -46,6 +46,8 @@ impl TimeOps {
     /// its Julian date with the first second of the next day. Keep the original
     /// [Et] if you need to distinguish those instants.
     pub fn et_to_utc_julian_date(&self, et: Et) -> Result<JulianDate<Utc>, SpiceError> {
+        // TIMOUT limits Julian dates to 14 significant digits, losing milliseconds
+        // near J2000. Use DELTET because UNITIM only supports uniform time scales.
         let utc = et.value - self.delta_et(et)?;
         Ok(JulianDate::new(J2000 + utc / SECONDS_PER_DAY))
     }
@@ -55,12 +57,13 @@ impl TimeOps {
     /// For a Julian date shared by a positive leap second and the first second
     /// of the next day, SPICE selects the latter.
     pub fn utc_julian_date_to_et(&self, jd: JulianDate<Utc>) -> Result<Et, SpiceError> {
+        // Use DELTET in UTC mode to invert the conversion without parsing a string.
         let utc = SecondsPastJ2000::<Utc>::new((jd.value - J2000) * SECONDS_PER_DAY);
         Ok(Et::new(utc.value + self.delta_et(utc)?))
     }
 }
 
-impl<S: FormattableTimeSystem> Display for JulianDate<S> {
+impl<S: TimeSystem> Display for JulianDate<S> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "JD {} {}", S::name(), self.value)
     }
