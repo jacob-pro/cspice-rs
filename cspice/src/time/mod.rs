@@ -17,6 +17,10 @@ pub use seconds_past_j2000::SecondsPastJ2000;
 pub use uniform::UniformTimeScale;
 
 use crate::common::SET;
+pub use crate::constants::{
+    B1900, B1950, J1900, J1950, J2000, J2100, SECONDS_PER_DAY, SECONDS_PER_JULIAN_YEAR,
+    SECONDS_PER_TROPICAL_YEAR,
+};
 use crate::error::{get_last_error, Error};
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use calendar::Calendar;
@@ -132,7 +136,7 @@ mod tests {
         let spice = cspice_with_test_data();
         assert_eq!(
             spice.time().et_to_julian_date(Et::new(0.0))?,
-            JulianDate::<Tdb>::new(2451545.0)
+            JulianDate::<Tdb>::new(J2000)
         );
         Ok(())
     }

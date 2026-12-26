@@ -1,12 +1,12 @@
 //! Operations on SPICE windows.
 use crate::cell::Cell;
+use crate::common::as_bool;
 use crate::error::get_last_error;
 use crate::string::CStrExt;
 use crate::{DestinationTooSmall, SpiceError};
 use cspice_sys::{
     wncomd_c, wncond_c, wndifd_c, wnelmd_c, wnexpd_c, wnextd_c, wnfild_c, wnfltd_c, wnincd_c,
-    wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceBoolean, SpiceChar,
-    SpiceDouble, SPICETRUE,
+    wninsd_c, wnintd_c, wnreld_c, wnsumd_c, wnunid_c, wnvald_c, SpiceChar, SpiceDouble,
 };
 use std::marker::PhantomData;
 
@@ -193,7 +193,7 @@ impl WindowOps {
     ) -> Result<bool, SpiceError> {
         let out = unsafe { wnelmd_c(point, window.as_mut_cell()) };
         get_last_error()?;
-        Ok(out == SPICETRUE as SpiceBoolean)
+        Ok(as_bool(out))
     }
 
     /// Expand each of the intervals of a double precision window
@@ -250,7 +250,7 @@ impl WindowOps {
         let [left, right] = interval;
         let out = unsafe { wnincd_c(left, right, window.as_mut_cell()) };
         get_last_error()?;
-        Ok(out == SPICETRUE as SpiceBoolean)
+        Ok(as_bool(out))
     }
 
     /// Insert an interval into a double precision window.
@@ -302,7 +302,7 @@ impl WindowOps {
             )
         };
         get_last_error()?;
-        Ok(out == SPICETRUE as SpiceBoolean)
+        Ok(as_bool(out))
     }
 
     /// Summarize the contents of a double precision window.

@@ -70,7 +70,7 @@ mod tests {
     use crate::tests::cspice_with_test_data;
     use crate::time::calendar::Gregorian;
     use crate::time::system::{Gps, Tai, Utc};
-    use crate::time::{DateTime, Et};
+    use crate::time::{DateTime, Et, J2000, SECONDS_PER_DAY};
     use googletest::prelude::*;
     use static_assertions::assert_not_impl_any;
 
@@ -96,7 +96,7 @@ mod tests {
         assert_that!(gps.value, near(-51.184, 1e-12));
 
         let jd: JulianDate<Tdt> = spice.time().convert_uniform_time(gps)?;
-        assert_that!(jd.value, near(2451545.0, 1e-10));
+        assert_that!(jd.value, near(J2000, 1e-10));
         let et: Et = spice.time().convert_uniform_time(jd)?;
         assert_that!(et.value, near(-0.000073, 1e-6));
         let noon = DateTime::<Gregorian, _>::new(2000, 1, 1, 12, 0, 0.0, Tdt);
@@ -110,10 +110,11 @@ mod tests {
         );
         assert_eq!(spice.time().et_to_date_time::<Gregorian, _>(et, Tdt)?, noon);
 
-        let jd: JulianDate<Tdb> = spice.time().convert_uniform_time(Et::new(-43200.0))?;
-        assert_that!(jd.value, near(2451544.5, 1e-10));
+        let midnight = Et::new(-SECONDS_PER_DAY / 2.0);
+        let jd: JulianDate<Tdb> = spice.time().convert_uniform_time(midnight)?;
+        assert_that!(jd.value, near(J2000 - 0.5, 1e-10));
         let et = spice.time().convert_uniform_time::<Et>(jd)?;
-        assert_that!(et.value, near(-43200.0, 1e-10));
+        assert_that!(et.value, near(midnight.value, 1e-10));
         Ok(())
     }
 }

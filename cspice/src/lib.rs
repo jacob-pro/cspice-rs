@@ -48,11 +48,13 @@ pub mod window;
 
 mod cell;
 mod common;
+mod constants;
 mod error;
 
 use crate::body::BodyOps;
 pub use crate::cell::DestinationTooSmall;
 pub use crate::common::{AberrationCorrection, State};
+pub use crate::constants::SPEED_OF_LIGHT;
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;
 pub use crate::error::{Error, SpiceError};

@@ -1,13 +1,18 @@
-//! Miscellaneous enums and structures.
+//! Shared types and conversions.
 use crate::coordinates::Rectangular;
 use crate::string::CStrExt;
 use crate::vector::Vector3D;
-use cspice_sys::{SpiceChar, SpiceDouble};
+use cspice_sys::{SpiceBoolean, SpiceChar, SpiceDouble, SPICEFALSE};
 use derive_more::Into;
 use std::ffi::CStr;
 
 pub(crate) static SET: &CStr = c"SET";
 pub(crate) static GET: &CStr = c"GET";
+
+#[inline]
+pub(crate) fn as_bool(value: SpiceBoolean) -> bool {
+    value != SPICEFALSE as SpiceBoolean
+}
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[allow(non_camel_case_types)]

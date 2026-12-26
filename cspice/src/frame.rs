@@ -1,4 +1,5 @@
 //! Reference frame discovery, transformations and construction.
+use crate::common::as_bool;
 use crate::error::get_last_error;
 use crate::set::Set;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
@@ -124,7 +125,7 @@ impl FrameOps {
         let (mut center, mut class, mut class_id, mut found) = (0, 0, 0, 0);
         unsafe { frinfo_c(id, &mut center, &mut class, &mut class_id, &mut found) };
         get_last_error()?;
-        Ok((found != 0).then_some(FrameInfo {
+        Ok(as_bool(found).then_some(FrameInfo {
             center,
             class: class.into(),
             class_id,
@@ -153,7 +154,7 @@ impl FrameOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| {
+        Ok(as_bool(found).then(|| {
             (
                 Frame {
                     id,
@@ -180,7 +181,7 @@ impl FrameOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| Frame {
+        Ok(as_bool(found).then(|| Frame {
             id,
             name: c_str_from_buffer(&name).to_owned(),
         }))
@@ -202,7 +203,7 @@ impl FrameOps {
             )
         };
         get_last_error()?;
-        Ok((found != 0).then(|| Frame {
+        Ok(as_bool(found).then(|| Frame {
             id,
             name: c_str_from_buffer(&name).to_owned(),
         }))

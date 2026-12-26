@@ -1,4 +1,5 @@
 //! Functions for managing SPICE kernels.
+use crate::common::as_bool;
 use crate::error::get_last_error;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use crate::{Error, SpiceError};
@@ -108,7 +109,7 @@ impl KernelOps {
             );
         }
         get_last_error()?;
-        Ok((found != 0).then(|| KernelInfo::from_parts(file.into(), &ty, &source, handle)))
+        Ok(as_bool(found).then(|| KernelInfo::from_parts(file.into(), &ty, &source, handle)))
     }
 }
 
