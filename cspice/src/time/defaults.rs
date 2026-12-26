@@ -1,4 +1,4 @@
-use super::{calendar::Calendar, system::FormattableTimeSystem, TimeOps};
+use super::TimeOps;
 use crate::common::{GET, SET};
 use crate::error::get_last_error;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
@@ -39,13 +39,8 @@ impl TimeOps {
     /// unless overridden.
     ///
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
-    pub fn default_calendar(&self) -> CString {
+    pub fn get_default_calendar(&self) -> CString {
         self.get_default(c"CALENDAR")
-    }
-
-    pub(super) fn set_calendar(&self, name: &CStr) {
-        self.set_default(c"CALENDAR", name)
-            .expect("valid SPICE calendar");
     }
 
     /// Set the calendar for parsing dates with [Self::string_to_et] and
@@ -56,16 +51,26 @@ impl TimeOps {
     /// specified by their type parameter.
     ///
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
-    pub fn set_default_calendar<C: Calendar>(&self) {
-        self.set_calendar(C::name());
+    ///
+    /// ```
+    /// # use cspice::time::calendar::{Calendar, Julian};
+    /// # fn main() -> Result<(), cspice::Error> {
+    /// # let spice = cspice::CSpice::acquire();
+    /// spice.time().set_default_calendar(Julian::NAME)?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn set_default_calendar(&self, calendar: impl TryIntoSpiceStr) -> Result<(), Error> {
+        self.set_default(c"CALENDAR", &calendar.into_spice_str()?)?;
+        Ok(())
     }
 
     /// Return the time system used by [Self::string_to_et] and [Self::et_to_string]
     /// when no system or zone is specified. The initial value is `UTC`.
-    /// Returns `None` when a [default time zone](Self::default_time_zone) is active.
+    /// Returns `None` when a [default time zone](Self::get_default_time_zone) is active.
     ///
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
-    pub fn default_time_system(&self) -> Option<CString> {
+    pub fn get_default_time_system(&self) -> Option<CString> {
         let system = self.get_default(c"SYSTEM");
         (!system.is_empty()).then_some(system)
     }
@@ -77,17 +82,26 @@ impl TimeOps {
     /// [Self::et_to_utc] always formats in UTC.
     ///
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
-    pub fn set_default_time_system<S: FormattableTimeSystem>(&self) {
-        self.set_default(c"SYSTEM", S::NAME)
-            .expect("valid SPICE time system");
+    ///
+    /// ```
+    /// # use cspice::time::system::{Tdb, TimeSystem};
+    /// # fn main() -> Result<(), cspice::Error> {
+    /// # let spice = cspice::CSpice::acquire();
+    /// spice.time().set_default_time_system(Tdb::NAME)?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn set_default_time_system(&self, system: impl TryIntoSpiceStr) -> Result<(), Error> {
+        self.set_default(c"SYSTEM", &system.into_spice_str()?)?;
+        Ok(())
     }
 
     /// Return the UTC offset used by [Self::string_to_et] and [Self::et_to_string]
     /// when no system or zone is specified. Returns `None` when a
-    /// [default time system](Self::default_time_system) is active.
+    /// [default time system](Self::get_default_time_system) is active.
     ///
     /// See [timdef_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/timdef_c.html).
-    pub fn default_time_zone(&self) -> Option<CString> {
+    pub fn get_default_time_zone(&self) -> Option<CString> {
         let zone = self.get_default(c"ZONE");
         (!zone.is_empty()).then_some(zone)
     }
@@ -134,26 +148,36 @@ impl TimeOps {
 #[cfg(test)]
 mod tests {
     use crate::tests::cspice_with_test_data;
-    use crate::time::calendar::{Gregorian, Julian};
-    use crate::time::system::{Tdb, Utc};
     use crate::time::TimeParseError;
     use crate::{CSpice, Error};
 
     #[test]
     fn time_defaults() -> Result<(), Error> {
         let spice = CSpice::acquire();
-        spice.time().set_default_calendar::<Julian>();
-        assert_eq!(spice.time().default_calendar().as_c_str(), c"JULIAN");
-        spice.time().set_default_calendar::<Gregorian>();
+        let original = spice.time().get_default_calendar();
+        spice.time().set_default_calendar("JULIAN")?;
+        assert_eq!(spice.time().get_default_calendar().as_c_str(), c"JULIAN");
+        spice.time().set_default_calendar(&original)?;
+        assert_eq!(spice.time().get_default_calendar(), original);
+        assert!(spice.time().set_default_calendar("invalid").is_err());
 
+        let system = spice.time().get_default_time_system().unwrap();
         spice.time().set_default_time_zone("PST")?;
-        assert_eq!(spice.time().default_time_zone().as_deref(), Some(c"UTC-8"));
-        assert_eq!(spice.time().default_time_system(), None);
+        assert_eq!(
+            spice.time().get_default_time_zone().as_deref(),
+            Some(c"UTC-8")
+        );
+        assert_eq!(spice.time().get_default_time_system(), None);
         assert!(spice.time().set_default_time_zone("invalid").is_err());
-        spice.time().set_default_time_system::<Tdb>();
-        assert_eq!(spice.time().default_time_system().as_deref(), Some(c"TDB"));
-        assert_eq!(spice.time().default_time_zone(), None);
-        spice.time().set_default_time_system::<Utc>();
+        spice.time().set_default_time_system("TDB")?;
+        assert_eq!(
+            spice.time().get_default_time_system().as_deref(),
+            Some(c"TDB")
+        );
+        assert_eq!(spice.time().get_default_time_zone(), None);
+        spice.time().set_default_time_system(&system)?;
+        assert_eq!(spice.time().get_default_time_system(), Some(system));
+        assert!(spice.time().set_default_time_system("invalid").is_err());
         Ok(())
     }
 
