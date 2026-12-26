@@ -1,5 +1,4 @@
 use crate::time::calendar::Calendar;
-use crate::time::julian_date::JulianDate;
 use crate::time::system::FormattableTimeSystem;
 use crate::time::{Et, TimeOps};
 use crate::Error;
@@ -103,14 +102,6 @@ impl TimeOps {
         self.set_calendar(&original);
         et
     }
-
-    /// Convert a Julian date using the default offset of its time system.
-    pub fn julian_date_to_date_time<C: Calendar, S: FormattableTimeSystem>(
-        &self,
-        jd: JulianDate<S>,
-    ) -> Result<DateTime<C, S>, Error> {
-        self.et_to_date_time(self.julian_date_to_et(jd)?, S::default())
-    }
 }
 
 impl<C: Calendar, S: FormattableTimeSystem> Display for DateTime<C, S> {
@@ -136,6 +127,7 @@ mod tests {
     use crate::tests::cspice_with_test_data;
     use crate::time::calendar::{Gregorian, Julian, Mixed};
     use crate::time::system::{Tdb, Utc};
+    use crate::time::JulianDate;
 
     #[test]
     fn failed_conversion_restores_default_calendar() -> Result<(), Error> {
@@ -144,7 +136,6 @@ mod tests {
         let before = spice.time().string_to_et(timestamp)?;
         let invalid = DateTime::<Julian, _>::new(2000, 99, 99, 0, 0, 0.0, Tdb);
         assert!(spice.time().date_time_to_et(invalid).is_err());
-        assert!(spice.time().date_time_to_julian_date(invalid).is_err());
         assert_eq!(spice.time().string_to_et(timestamp)?, before);
         Ok(())
     }
@@ -178,7 +169,8 @@ mod tests {
     fn test_jd_to_date_time() -> Result<(), Error> {
         let spice = cspice_with_test_data();
         let jd = JulianDate::<Tdb>::new(1502273.5);
-        let dt = spice.time().julian_date_to_date_time::<Mixed, _>(jd)?;
+        let et = spice.time().convert_uniform_time(jd)?;
+        let dt = spice.time().et_to_date_time::<Mixed, _>(et, Tdb)?;
         assert_eq!(dt, DateTime::new(-599, 1, 1, 0, 0, 0.0, Tdb));
         Ok(())
     }

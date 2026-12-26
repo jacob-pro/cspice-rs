@@ -29,6 +29,7 @@ use crate::error::get_last_error;
 use crate::string::CStrExt;
 use crate::SpiceError;
 use cspice_sys::{deltet_c, SpiceDouble};
+use std::ffi::CStr;
 use std::marker::PhantomData;
 
 /// Ephemeris time in TDB seconds past J2000.
@@ -43,8 +44,12 @@ impl TimeOps {
     ///
     /// See [deltet_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/deltet_c.html).
     pub fn delta_et(&self, et: Et) -> Result<SpiceDouble, SpiceError> {
+        self.delta_et_at(et.value, c"ET")
+    }
+
+    fn delta_et_at(&self, epoch: SpiceDouble, system: &CStr) -> Result<SpiceDouble, SpiceError> {
         let mut delta = 0.0;
-        unsafe { deltet_c(et.value, c"ET".as_spice_ptr(), &mut delta) };
+        unsafe { deltet_c(epoch, system.as_spice_ptr(), &mut delta) };
         get_last_error()?;
         Ok(delta)
     }

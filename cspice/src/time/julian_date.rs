@@ -1,12 +1,14 @@
-use crate::time::calendar::Calendar;
-use crate::time::system::FormattableTimeSystem;
-use crate::time::{DateTime, Et, TimeOps};
-use crate::Error;
+use super::system::{FormattableTimeSystem, Utc};
+use super::{Et, TimeOps, J2000, SECONDS_PER_DAY};
+use crate::SpiceError;
 use cspice_sys::SpiceDouble;
 use std::fmt::{Display, Formatter};
 use std::marker::PhantomData;
 
 /// A count of days and fractional days since noon on 1 January 4713 BC in the Julian calendar.
+///
+/// Use [TimeOps::convert_uniform_time] for TDB and TDT. For UTC, use
+/// [TimeOps::et_to_utc_julian_date] and [TimeOps::utc_julian_date_to_et].
 ///
 /// See [Julian Date](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/time.html#Julian%20Date).
 #[derive(Copy, Clone, Debug, PartialEq)]
@@ -38,34 +40,23 @@ impl<S: FormattableTimeSystem> JulianDate<S> {
 }
 
 impl TimeOps {
-    /// Convert a Julian date to ephemeris time (TDB).
-    pub fn julian_date_to_et<S: FormattableTimeSystem>(
-        &self,
-        jd: JulianDate<S>,
-    ) -> Result<Et, Error> {
-        self.string_to_et(jd.to_string())
+    /// Convert ephemeris time to a UTC Julian date. Requires a leap seconds kernel.
+    ///
+    /// Each day is treated as 86,400 seconds, so a positive leap second shares
+    /// its Julian date with the first second of the next day. Keep the original
+    /// [Et] if you need to distinguish those instants.
+    pub fn et_to_utc_julian_date(&self, et: Et) -> Result<JulianDate<Utc>, SpiceError> {
+        let utc = et.value - self.delta_et(et)?;
+        Ok(JulianDate::new(J2000 + utc / SECONDS_PER_DAY))
     }
 
-    /// Convert ephemeris time (TDB) to a Julian date in the requested time system.
-    pub fn et_to_julian_date<S: FormattableTimeSystem>(
-        &self,
-        et: Et,
-    ) -> Result<JulianDate<S>, Error> {
-        let picture = format!("JULIAND.############# ::{}", S::name());
-        let output = self.et_to_string(et, picture)?;
-        let value = output
-            .trim()
-            .parse()
-            .expect("TIMOUT should return a numeric Julian date for JULIAND");
-        Ok(JulianDate::new(value))
-    }
-
-    /// Convert a calendar date and time to a Julian date in the same time system.
-    pub fn date_time_to_julian_date<C: Calendar, S: FormattableTimeSystem>(
-        &self,
-        dt: DateTime<C, S>,
-    ) -> Result<JulianDate<S>, Error> {
-        self.et_to_julian_date(self.date_time_to_et(dt)?)
+    /// Convert a UTC Julian date to ephemeris time. Requires a leap seconds kernel.
+    ///
+    /// For a Julian date shared by a positive leap second and the first second
+    /// of the next day, SPICE selects the latter.
+    pub fn utc_julian_date_to_et(&self, jd: JulianDate<Utc>) -> Result<Et, SpiceError> {
+        let utc = (jd.value - J2000) * SECONDS_PER_DAY;
+        Ok(Et::new(utc + self.delta_et_at(utc, c"UTC")?))
     }
 }
 
@@ -80,29 +71,50 @@ mod tests {
     use super::*;
     use crate::tests::cspice_with_test_data;
     use crate::time::calendar::{Gregorian, Mixed};
-    use crate::time::system::{Tdb, Utc};
-    use crate::time::J2000;
+    use crate::time::DateTime;
+    use crate::Error;
+    use googletest::prelude::*;
 
     #[test]
-    fn test_et_to_jd() -> Result<(), Error> {
+    fn utc_julian_date_preserves_milliseconds() -> Result<(), Error> {
         let spice = cspice_with_test_data();
-        assert_eq!(
-            spice.time().et_to_julian_date(Et::new(0.0))?,
-            JulianDate::<Tdb>::new(J2000)
+        let et = spice.time().string_to_et("2000 JAN 01 12:00:00.001 UTC")?;
+        let jd = spice.time().et_to_utc_julian_date(et)?;
+        assert_that!((jd.value - J2000) * SECONDS_PER_DAY, near(0.001, 21e-6));
+        assert_that!(
+            spice.time().utc_julian_date_to_et(jd)?.value,
+            near(et.value, 21e-6)
         );
         Ok(())
     }
 
     #[test]
-    fn test_date_time_to_jd() -> Result<(), Error> {
+    fn utc_julian_date_maps_leap_second_to_midnight() -> Result<(), Error> {
         let spice = cspice_with_test_data();
-        let jd = JulianDate::<Utc>::new(1502273.5);
+        let leap = spice.time().string_to_et("2016 DEC 31 23:59:60 UTC")?;
+        let midnight = spice.time().string_to_et("2017 JAN 01 00:00:00 UTC")?;
+        let jd = spice.time().et_to_utc_julian_date(leap)?;
+        assert_eq!(jd, spice.time().et_to_utc_julian_date(midnight)?);
+        assert_that!(
+            spice.time().utc_julian_date_to_et(jd)?.value,
+            near(midnight.value, 1e-6)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn utc_julian_date_is_independent_of_calendar_and_offset() -> Result<(), Error> {
+        let spice = cspice_with_test_data();
         let utc = DateTime::<Mixed, _>::new(-599, 1, 1, 0, 0, 0.0, Utc::default());
         let local = DateTime::<Mixed, _>::new(-599, 1, 1, 3, 0, 0.0, Utc::positive(3, 0).unwrap());
         let gregorian = DateTime::<Gregorian, _>::new(-600, 12, 26, 0, 0, 0.0, Utc::default());
-        assert_eq!(spice.time().date_time_to_julian_date(utc)?, jd);
-        assert_eq!(spice.time().date_time_to_julian_date(local)?, jd);
-        assert_eq!(spice.time().date_time_to_julian_date(gregorian)?, jd);
+        let et = spice.time().date_time_to_et(utc)?;
+        assert_eq!(spice.time().date_time_to_et(local)?, et);
+        assert_eq!(spice.time().date_time_to_et(gregorian)?, et);
+
+        let jd = spice.time().et_to_utc_julian_date(et)?;
+        // Allow one f64 step at this Julian date.
+        assert_that!(jd.value, near(1_502_273.5, 2.33e-10));
         Ok(())
     }
 }

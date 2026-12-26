@@ -87,6 +87,24 @@ mod tests {
     }
 
     #[test]
+    fn julian_dates_preserve_milliseconds() -> Result<(), Error> {
+        let spice = cspice_with_test_data();
+        let et = Et::new(0.001);
+        let tdb: JulianDate<Tdb> = spice.time().convert_uniform_time(et)?;
+        let tdt: JulianDate<Tdt> = spice.time().convert_uniform_time(et)?;
+        // Adjacent f64 Julian dates near J2000 are about 40.2 microseconds apart.
+        assert_that!(
+            spice.time().convert_uniform_time::<Et>(tdb)?.value,
+            near(et.value, 21e-6)
+        );
+        assert_that!(
+            spice.time().convert_uniform_time::<Et>(tdt)?.value,
+            near(et.value, 21e-6)
+        );
+        Ok(())
+    }
+
+    #[test]
     fn uniform_time_conversions() -> Result<(), Error> {
         let spice = cspice_with_test_data();
         let tdt = SecondsPastJ2000::<Tdt>::new(0.0);
@@ -102,10 +120,6 @@ mod tests {
         let noon = DateTime::<Gregorian, _>::new(2000, 1, 1, 12, 0, 0.0, Tdt);
         assert_that!(
             spice.time().date_time_to_et(noon)?.value,
-            near(et.value, 1e-10)
-        );
-        assert_that!(
-            spice.time().julian_date_to_et(jd)?.value,
             near(et.value, 1e-10)
         );
         assert_eq!(spice.time().et_to_date_time::<Gregorian, _>(et, Tdt)?, noon);
