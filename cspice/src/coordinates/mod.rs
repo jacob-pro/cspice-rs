@@ -3,10 +3,12 @@ use cspice_sys::SpiceDouble;
 use derive_more::Constructor;
 use std::marker::PhantomData;
 
+mod component;
 mod jacobian;
 mod position;
 mod state;
 
+pub use component::CoordinateComponent;
 pub use jacobian::Jacobian;
 pub(crate) use state::StateArray;
 pub use state::{

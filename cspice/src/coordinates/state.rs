@@ -39,7 +39,7 @@ pub struct RectangularState {
 }
 
 impl StateArray for RectangularState {
-    const SYSTEM: &'static CStr = c"RECTANGULAR";
+    const SYSTEM: &'static CStr = Rectangular::SYSTEM;
 
     fn from_array([x, y, z, vx, vy, vz]: [SpiceDouble; 6]) -> Self {
         Self {
@@ -111,9 +111,9 @@ pub struct AzElState {
 
 // Keep both array conversions in sync with CSPICE's component order.
 macro_rules! state_arrays {
-    ($state:ident, $position:ident, $system:literal, [$($field:ident),+], [$($rate:ident),+]) => {
+    ($state:ident, $position:ident, [$($field:ident),+], [$($rate:ident),+]) => {
         impl StateArray for $state {
-            const SYSTEM: &'static CStr = $system;
+            const SYSTEM: &'static CStr = $position::SYSTEM;
 
             fn from_array([$($field,)+ $($rate),+]: [SpiceDouble; 6]) -> Self {
                 Self {
@@ -132,35 +132,30 @@ macro_rules! state_arrays {
 state_arrays!(
     CylindricalState,
     Cylindrical,
-    c"CYLINDRICAL",
     [radius, longitude, z],
     [radius_rate, longitude_rate, z_rate]
 );
 state_arrays!(
     LatitudinalState,
     Latitudinal,
-    c"LATITUDINAL",
     [radius, longitude, latitude],
     [radius_rate, longitude_rate, latitude_rate]
 );
 state_arrays!(
     SphericalState,
     Spherical,
-    c"SPHERICAL",
     [radius, colatitude, longitude],
     [radius_rate, colatitude_rate, longitude_rate]
 );
 state_arrays!(
     GeodeticState,
     Geodetic,
-    c"GEODETIC",
     [longitude, latitude, altitude],
     [longitude_rate, latitude_rate, altitude_rate]
 );
 state_arrays!(
     PlanetographicState,
     Planetographic,
-    c"PLANETOGRAPHIC",
     [longitude, latitude, altitude],
     [longitude_rate, latitude_rate, altitude_rate]
 );
