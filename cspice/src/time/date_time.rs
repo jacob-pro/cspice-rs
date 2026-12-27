@@ -128,14 +128,14 @@ impl<C: Calendar, S: FormattableTimeSystem> Display for DateTime<C, S> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::time::calendar::{Gregorian, Julian, Mixed};
     use crate::time::system::{Tdb, Utc};
     use crate::time::JulianDate;
 
     #[test]
     fn failed_conversion_restores_default_calendar() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let timestamp = "2000 JAN 01 12:00:00 TDB";
         let before = spice.time().string_to_et(timestamp)?;
         let invalid = DateTime::<Julian, _>::new(2000, 99, 99, 0, 0, 0.0, Tdb);
@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn negative_subhour_offset_round_trip() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let offset = Utc::negative(0, 30).unwrap();
         let local = DateTime::<Gregorian, _>::new(2000, 1, 1, 11, 30, 0.0, offset);
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00 UTC")?;
@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn fractional_seconds_round_trip() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         for second in [0.1, 1.123_456_789, 55.12345, 59.99] {
             let dt = DateTime::<Gregorian, _>::new(2000, 1, 1, 12, 0, second, Tdb);
             let et = spice.time().date_time_to_et(dt)?;
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn rounding_carries_into_next_day() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = Et::new(43_200.0 - 0.2e-9);
         assert_eq!(
             spice.time().et_to_date_time::<Gregorian, _>(et, Tdb)?,
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn extended_years_round_trip() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         for year in [-40_000, -1, 0, 1, 99, 999, 1000, 11_000, 40_000, 1_000_000] {
             let dt = DateTime::<Gregorian, _>::new(year, 1, 1, 0, 0, 0.0, Tdb);
             let et = spice.time().date_time_to_et(dt)?;
@@ -193,7 +193,7 @@ mod tests {
 
     #[test]
     fn test_jd_to_date_time() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let jd = JulianDate::<Tdb>::new(1502273.5);
         let et = spice.time().convert_uniform_time(jd)?;
         let dt = spice.time().et_to_date_time::<Mixed, _>(et, Tdb)?;

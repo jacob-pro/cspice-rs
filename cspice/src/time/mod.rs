@@ -61,13 +61,13 @@ impl TimeOps {
 #[cfg(test)]
 mod tests {
     use super::{system::Utc, SecondsPastJ2000};
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::Error;
 
     #[test]
     fn delta_et() -> Result<(), Error> {
         use googletest::prelude::*;
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00 UTC")?;
         let utc = SecondsPastJ2000::<Utc>::new(0.0);
         let delta = spice.time().delta_et(et)?;

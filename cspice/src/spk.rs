@@ -1,13 +1,13 @@
 //! Functions relating to the Spacecraft and Planet Ephemeris (SPK) subsystem of SPICE.
 
-use crate::coordinates::{AzEl, Rectangular};
+use crate::coordinates::{AzEl, Rectangular, RectangularState};
 use crate::error::get_last_error;
 use crate::set::Set;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::time::Et;
 use crate::vector::Vector3D;
 use crate::window::Window;
-use crate::{AberrationCorrection, Error, SpiceError, State};
+use crate::{AberrationCorrection, Error, SpiceError};
 use cspice_sys::{
     azlcpo_c, ltime_c, spkacs_c, spkapo_c, spkaps_c, spkcov_c, spkcpo_c, spkcpt_c, spkcvo_c,
     spkcvt_c, spkez_c, spkezp_c, spkezr_c, spkgeo_c, spkgps_c, spkltc_c, spkobj_c, spkpos_c,
@@ -65,7 +65,7 @@ pub struct AzElState {
 /// Target state, one-way light time (seconds), and its derivative with respect to observer time.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct CorrectedState {
-    pub state: State,
+    pub state: RectangularState,
     pub light_time: SpiceDouble,
     pub light_time_rate: SpiceDouble,
 }
@@ -115,7 +115,7 @@ impl SpkOps {
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: SpiceInt,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut pos_vel: [SpiceDouble; 6] = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -130,7 +130,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((State::from(pos_vel), light_time))
+        Ok((RectangularState::from(pos_vel), light_time))
     }
 
     /// Return the position of a target body relative to an observing
@@ -175,7 +175,7 @@ impl SpkOps {
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut pos_vel = [0.0f64; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -190,7 +190,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((State::from(pos_vel), light_time))
+        Ok((RectangularState::from(pos_vel), light_time))
     }
 
     /// Add the body IDs in an SPK file to the supplied set.
@@ -243,7 +243,7 @@ impl SpkOps {
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
         observing_body: SpiceInt,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -295,7 +295,7 @@ impl SpkOps {
         target: SpiceInt,
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
-    ) -> Result<State, Error> {
+    ) -> Result<RectangularState, Error> {
         let mut state = [0.0; 6];
         unsafe {
             spkssb_c(
@@ -349,7 +349,7 @@ impl SpkOps {
         observer_position: Rectangular,
         observer_center: impl TryIntoSpiceStr,
         observer_frame: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -384,7 +384,7 @@ impl SpkOps {
         evaluation: FrameEvaluation,
         aberration_correction: AberrationCorrection,
         observer_name: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -416,11 +416,11 @@ impl SpkOps {
         reference_frame: impl TryIntoSpiceStr,
         evaluation: FrameEvaluation,
         aberration_correction: AberrationCorrection,
-        observer_state: State,
+        observer_state: RectangularState,
         observer_epoch: Et,
         observer_center: impl TryIntoSpiceStr,
         observer_frame: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -448,7 +448,7 @@ impl SpkOps {
     #[allow(clippy::too_many_arguments)]
     pub fn constant_velocity_target(
         &self,
-        target_state: State,
+        target_state: RectangularState,
         target_epoch: Et,
         target_center: impl TryIntoSpiceStr,
         target_frame: impl TryIntoSpiceStr,
@@ -457,7 +457,7 @@ impl SpkOps {
         evaluation: FrameEvaluation,
         aberration_correction: AberrationCorrection,
         observer_name: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -572,7 +572,7 @@ impl SpkOps {
         target: SpiceInt,
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
-        observer_state: State,
+        observer_state: RectangularState,
         aberration_correction: AberrationCorrection,
     ) -> Result<(Rectangular, SpiceDouble), Error> {
         let mut position = [0.0; 3];
@@ -602,7 +602,7 @@ impl SpkOps {
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observer_state: State,
+        observer_state: RectangularState,
         observer_acceleration: Vector3D,
     ) -> Result<CorrectedState, Error> {
         let mut state = [0.0; 6];
@@ -639,7 +639,7 @@ impl SpkOps {
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observer_state: State,
+        observer_state: RectangularState,
     ) -> Result<CorrectedState, Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
@@ -708,7 +708,7 @@ impl SpkOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use googletest::prelude::{assert_that, near};
     use AberrationCorrection::{CN, CN_S, NONE, XCN, XCN_S};
     use FrameEvaluation::{Observer, Target};
@@ -722,7 +722,7 @@ mod tests {
     ];
 
     // Test data generated via spiceypy using the above ephemeris times
-    fn gen_test_data() -> [State; 3] {
+    fn gen_test_data() -> [RectangularState; 3] {
         [
             [
                 -291569.26474221050739f64,
@@ -756,7 +756,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkpos_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (pos, lt) = spice
@@ -772,7 +772,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkez_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (state, lt) = spice
@@ -791,7 +791,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkezp_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (pos, lt) = spice
@@ -807,7 +807,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkezr_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (state, lt) = spice
@@ -826,7 +826,7 @@ mod tests {
 
     #[test]
     fn inspect_ephemeris() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let file = "test_data/de432s.bsp";
         assert!(spk.objects(file, &mut Set::new(1)).is_err());
@@ -850,7 +850,7 @@ mod tests {
 
     #[test]
     fn geometric_queries_match_easy_readers() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         for et in ETS {
             assert_eq!(
@@ -871,7 +871,7 @@ mod tests {
 
     #[test]
     fn signal_epochs() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         for (direction, sign, correction) in [
             (
@@ -895,11 +895,11 @@ mod tests {
 
     #[test]
     fn moving_observer_and_target() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let epoch = Et::new(0.0);
         let et = Et::new(100.0);
-        let state = State::from([7000.0, 0.0, 0.0, 0.0, 7.0, 0.0]);
+        let state = RectangularState::from([7000.0, 0.0, 0.0, 0.0, 7.0, 0.0]);
         let position = Rectangular::from([7000.0, 700.0, 0.0]);
         let (fixed, lt) = spk.constant_position_observer(
             "MOON", et, "J2000", Observer, NONE, position, "EARTH", "J2000",
@@ -927,7 +927,7 @@ mod tests {
 
     #[test]
     fn equatorial_station() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let station = Rectangular::from([6378.137, 0.0, 0.0]);
         let et = Et::new(0.0);
@@ -974,7 +974,7 @@ mod tests {
 
     #[test]
     fn supplied_observer_matches_earth() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let et = Et::new(0.0);
         let earth = spk.barycentric_state(399, et, "J2000")?;
@@ -1001,7 +1001,7 @@ mod tests {
 
     #[test]
     fn apparent_state_uses_observer_acceleration() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = Et::new(0.0);
         let earth = spice.spk().barycentric_state(399, et, "J2000")?;
         // Match spkacs_c's central difference over a two-second interval.
@@ -1031,7 +1031,7 @@ mod tests {
 
     #[test]
     fn stellar_corrections_match_position_reader() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let et = Et::new(0.0);
         let velocity = spk.barycentric_state(399, et, "J2000")?.velocity;

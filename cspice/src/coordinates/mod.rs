@@ -3,6 +3,10 @@ use cspice_sys::{azlrec_c, recazl_c, reclat_c, recrad_c, SpiceBoolean, SpiceDoub
 use derive_more::Into;
 use std::marker::PhantomData;
 
+mod state;
+
+pub use state::RectangularState;
+
 /// Rectangular coordinates
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default, PartialEq, Into)]

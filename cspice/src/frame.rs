@@ -1,11 +1,12 @@
 //! Reference frame discovery, transformations and construction.
 use crate::common::as_bool;
+use crate::coordinates::RectangularState;
 use crate::error::get_last_error;
 use crate::set::Set;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
 use crate::time::Et;
 use crate::vector::Vector3D;
-use crate::{Error, SpiceError, State};
+use crate::{Error, SpiceError};
 use cspice_sys::{
     bltfrm_c, ccifrm_c, cidfrm_c, cnmfrm_c, frame_c, frinfo_c, frmnam_c, kplfrm_c, namfrm_c,
     pxform_c, pxfrm2_c, sxform_c, tkfram_c, twovec_c, twovxf_c, SpiceDouble, SpiceInt,
@@ -360,9 +361,9 @@ impl FrameOps {
     /// See [twovxf_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/twovxf_c.html).
     pub fn from_states(
         &self,
-        direction: State,
+        direction: RectangularState,
         axis: Axis,
-        plane: State,
+        plane: RectangularState,
         plane_axis: Axis,
     ) -> Result<StateTransform, SpiceError> {
         let mut direction = <[SpiceDouble; 6]>::from(direction);
@@ -385,7 +386,7 @@ impl FrameOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::CSpice;
     use googletest::prelude::{assert_that, near};
 
@@ -430,7 +431,7 @@ mod tests {
 
     #[test]
     fn kernel_frames() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let mut ids = Set::new(BUILT_IN_FRAME_COUNT);
         spice
             .frames()
@@ -470,7 +471,7 @@ mod tests {
 
     #[test]
     fn position_transform_at_epochs() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spin = spice.frames().position_transform_at_epochs(
             "IAU_EARTH",
             "IAU_EARTH",
@@ -515,8 +516,8 @@ mod tests {
             spice.frames().from_vectors(y, Axis::X, z, Axis::Y)?,
             Rotation::from([y.0, z.0, x.0])
         );
-        let direction = State::from([1., 0., 0., 0., 1., 0.]);
-        let plane = State::from([0., 1., 0., -1., 0., 0.]);
+        let direction = RectangularState::from([1., 0., 0., 0., 1., 0.]);
+        let plane = RectangularState::from([0., 1., 0., -1., 0., 0.]);
         let transform = spice
             .frames()
             .from_states(direction, Axis::X, plane, Axis::Y)?;

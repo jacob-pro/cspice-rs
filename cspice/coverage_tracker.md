@@ -8,36 +8,36 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`azlcpo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlcpo_c.html) | Implemented — [`SpkOps::azimuth_elevation`](src/spk.rs#L475) |
-| [`ltime_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ltime_c.html) | Implemented — [`SpkOps::light_time`](src/spk.rs#L302) |
+| [`azlcpo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlcpo_c.html) | Implemented — [`SpkOps::azimuth_elevation`](src/spk.rs#L488) |
+| [`ltime_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ltime_c.html) | Implemented — [`SpkOps::light_time`](src/spk.rs#L315) |
 | [`spk14a_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spk14a_c.html) | Unimplemented |
 | [`spk14b_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spk14b_c.html) | Unimplemented |
 | [`spk14e_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spk14e_c.html) | Unimplemented |
-| [`spkacs_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkacs_c.html) | Implemented — [`SpkOps::aberration_corrected_state`](src/spk.rs#L523) |
-| [`spkapo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkapo_c.html) | Implemented — [`SpkOps::apparent_position`](src/spk.rs#L557) |
+| [`spkacs_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkacs_c.html) | Implemented — [`SpkOps::aberration_corrected_state`](src/spk.rs#L536) |
+| [`spkapo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkapo_c.html) | Implemented — [`SpkOps::apparent_position`](src/spk.rs#L570) |
 | [`spkapp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkapp_c.html) | Unimplemented |
-| [`spkaps_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkaps_c.html) | Implemented — [`SpkOps::apparent_state`](src/spk.rs#L586) |
+| [`spkaps_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkaps_c.html) | Implemented — [`SpkOps::apparent_state`](src/spk.rs#L599) |
 | [`spkcls_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcls_c.html) | Unimplemented |
-| [`spkcov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcov_c.html) | Implemented — [`SpkOps::coverage`](src/spk.rs#L208) |
-| [`spkcpo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcpo_c.html) | Implemented — [`SpkOps::constant_position_observer`](src/spk.rs#L329) |
-| [`spkcpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcpt_c.html) | Implemented — [`SpkOps::constant_position_target`](src/spk.rs#L364) |
-| [`spkcvo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcvo_c.html) | Implemented — [`SpkOps::constant_velocity_observer`](src/spk.rs#L399) |
-| [`spkcvt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcvt_c.html) | Implemented — [`SpkOps::constant_velocity_target`](src/spk.rs#L436) |
+| [`spkcov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcov_c.html) | Implemented — [`SpkOps::coverage`](src/spk.rs#L220) |
+| [`spkcpo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcpo_c.html) | Implemented — [`SpkOps::constant_position_observer`](src/spk.rs#L342) |
+| [`spkcpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcpt_c.html) | Implemented — [`SpkOps::constant_position_target`](src/spk.rs#L377) |
+| [`spkcvo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcvo_c.html) | Implemented — [`SpkOps::constant_velocity_observer`](src/spk.rs#L412) |
+| [`spkcvt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkcvt_c.html) | Implemented — [`SpkOps::constant_velocity_target`](src/spk.rs#L449) |
 | [`spkez_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkez_c.html) | Implemented — [`SpkOps::easy_reader`](src/spk.rs#L111) |
 | [`spkezp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezp_c.html) | Implemented — [`SpkOps::easy_position`](src/spk.rs#L141) |
 | [`spkezr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkezr_c.html) | Implemented — [`SpkOps::easier_reader`](src/spk.rs#L171) |
-| [`spkgeo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgeo_c.html) | Implemented — [`SpkOps::geometric_state`](src/spk.rs#L228) |
-| [`spkgps_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgps_c.html) | Implemented — [`SpkOps::geometric_position`](src/spk.rs#L254) |
+| [`spkgeo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgeo_c.html) | Implemented — [`SpkOps::geometric_state`](src/spk.rs#L240) |
+| [`spkgps_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgps_c.html) | Implemented — [`SpkOps::geometric_position`](src/spk.rs#L266) |
 | [`spklef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spklef_c.html) | Unimplemented |
-| [`spkltc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkltc_c.html) | Implemented — [`SpkOps::light_time_corrected_state`](src/spk.rs#L623) |
-| [`spkobj_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkobj_c.html) | Implemented — [`SpkOps::objects`](src/spk.rs#L199) |
+| [`spkltc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkltc_c.html) | Implemented — [`SpkOps::light_time_corrected_state`](src/spk.rs#L636) |
+| [`spkobj_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkobj_c.html) | Implemented — [`SpkOps::objects`](src/spk.rs#L205) |
 | [`spkopa_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkopa_c.html) | Unimplemented |
 | [`spkopn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkopn_c.html) | Unimplemented |
 | [`spkpds_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkpds_c.html) | Unimplemented |
 | [`spkpos_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkpos_c.html) | Implemented — [`SpkOps::position`](src/spk.rs#L81) |
 | [`spkpvn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkpvn_c.html) | Unimplemented |
 | [`spksfs_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spksfs_c.html) | Unimplemented |
-| [`spkssb_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkssb_c.html) | Implemented — [`SpkOps::barycentric_state`](src/spk.rs#L280) |
+| [`spkssb_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkssb_c.html) | Implemented — [`SpkOps::barycentric_state`](src/spk.rs#L293) |
 | [`spksub_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spksub_c.html) | Unimplemented |
 | [`spkuds_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkuds_c.html) | Unimplemented |
 | [`spkuef_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkuef_c.html) | Unimplemented |
@@ -53,8 +53,8 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`spkw17_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkw17_c.html) | Unimplemented |
 | [`spkw18_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkw18_c.html) | Unimplemented |
 | [`spkw20_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkw20_c.html) | Unimplemented |
-| [`stelab_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/stelab_c.html) | Implemented — [`SpkOps::stellar_aberration`](src/spk.rs#L657) |
-| [`stlabx_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/stlabx_c.html) | Implemented — [`SpkOps::inverse_stellar_aberration`](src/spk.rs#L677) |
+| [`stelab_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/stelab_c.html) | Implemented — [`SpkOps::stellar_aberration`](src/spk.rs#L670) |
+| [`stlabx_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/stlabx_c.html) | Implemented — [`SpkOps::inverse_stellar_aberration`](src/spk.rs#L690) |
 
 ## CK — Spacecraft and instrument orientation
 
@@ -252,27 +252,27 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`bltfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bltfrm_c.html) | Implemented — [`FrameOps::built_in`](src/frame.rs#L218) |
-| [`ccifrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ccifrm_c.html) | Implemented — [`FrameOps::by_class`](src/frame.rs#L138) |
-| [`cidfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cidfrm_c.html) | Implemented — [`FrameOps::for_body_id`](src/frame.rs#L171) |
-| [`cnmfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cnmfrm_c.html) | Implemented — [`FrameOps::for_body_name`](src/frame.rs#L193) |
-| [`frame_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/frame_c.html) | Implemented — [`FrameOps::basis`](src/frame.rs#L325) |
-| [`frinfo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/frinfo_c.html) | Implemented — [`FrameOps::info`](src/frame.rs#L124) |
-| [`frmnam_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/frmnam_c.html) | Implemented — [`FrameOps::name`](src/frame.rs#L114) |
-| [`kplfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kplfrm_c.html) | Implemented — [`FrameOps::kernel_pool`](src/frame.rs#L232) |
-| [`namfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/namfrm_c.html) | Implemented — [`FrameOps::id`](src/frame.rs#L104) |
-| [`pxform_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pxform_c.html) | Implemented — [`FrameOps::position_transform`](src/frame.rs#L245) |
-| [`pxfrm2_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pxfrm2_c.html) | Implemented — [`FrameOps::position_transform_at_epochs`](src/frame.rs#L267) |
-| [`sxform_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sxform_c.html) | Implemented — [`FrameOps::state_transform`](src/frame.rs#L291) |
-| [`tkfram_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tkfram_c.html) | Implemented — [`FrameOps::fixed_offset`](src/frame.rs#L313) |
-| [`twovec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/twovec_c.html) | Implemented — [`FrameOps::from_vectors`](src/frame.rs#L336) |
-| [`twovxf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/twovxf_c.html) | Implemented — [`FrameOps::from_states`](src/frame.rs#L361) |
+| [`bltfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/bltfrm_c.html) | Implemented — [`FrameOps::built_in`](src/frame.rs#L219) |
+| [`ccifrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ccifrm_c.html) | Implemented — [`FrameOps::by_class`](src/frame.rs#L139) |
+| [`cidfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cidfrm_c.html) | Implemented — [`FrameOps::for_body_id`](src/frame.rs#L172) |
+| [`cnmfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cnmfrm_c.html) | Implemented — [`FrameOps::for_body_name`](src/frame.rs#L194) |
+| [`frame_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/frame_c.html) | Implemented — [`FrameOps::basis`](src/frame.rs#L326) |
+| [`frinfo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/frinfo_c.html) | Implemented — [`FrameOps::info`](src/frame.rs#L125) |
+| [`frmnam_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/frmnam_c.html) | Implemented — [`FrameOps::name`](src/frame.rs#L115) |
+| [`kplfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/kplfrm_c.html) | Implemented — [`FrameOps::kernel_pool`](src/frame.rs#L233) |
+| [`namfrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/namfrm_c.html) | Implemented — [`FrameOps::id`](src/frame.rs#L105) |
+| [`pxform_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pxform_c.html) | Implemented — [`FrameOps::position_transform`](src/frame.rs#L246) |
+| [`pxfrm2_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pxfrm2_c.html) | Implemented — [`FrameOps::position_transform_at_epochs`](src/frame.rs#L268) |
+| [`sxform_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sxform_c.html) | Implemented — [`FrameOps::state_transform`](src/frame.rs#L292) |
+| [`tkfram_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tkfram_c.html) | Implemented — [`FrameOps::fixed_offset`](src/frame.rs#L314) |
+| [`twovec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/twovec_c.html) | Implemented — [`FrameOps::from_vectors`](src/frame.rs#L337) |
+| [`twovxf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/twovxf_c.html) | Implemented — [`FrameOps::from_states`](src/frame.rs#L362) |
 
 ## Coordinate conversions and Jacobians
 
 | C function | Status |
 | --- | --- |
-| [`azlrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html) | Implemented — [`CoordinateOps::azel_to_rect`](src/coordinates.rs#L82) |
+| [`azlrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html) | Implemented — [`CoordinateOps::azel_to_rect`](src/coordinates/mod.rs#L86) |
 | [`cyllat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cyllat_c.html) | Unimplemented |
 | [`cylrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cylrec_c.html) | Unimplemented |
 | [`cylsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cylsph_c.html) | Unimplemented |
@@ -294,12 +294,12 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`latsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsph_c.html) | Unimplemented |
 | [`pgrrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pgrrec_c.html) | Unimplemented |
 | [`radrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/radrec_c.html) | Unimplemented |
-| [`recazl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html) | Implemented — [`CoordinateOps::rect_to_azel`](src/coordinates.rs#L60) |
+| [`recazl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html) | Implemented — [`CoordinateOps::rect_to_azel`](src/coordinates/mod.rs#L64) |
 | [`reccyl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reccyl_c.html) | Unimplemented |
 | [`recgeo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recgeo_c.html) | Unimplemented |
-| [`reclat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reclat_c.html) | Implemented — [`CoordinateOps::rect_to_latitudinal`](src/coordinates.rs#L118) |
+| [`reclat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reclat_c.html) | Implemented — [`CoordinateOps::rect_to_latitudinal`](src/coordinates/mod.rs#L122) |
 | [`recpgr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recpgr_c.html) | Unimplemented |
-| [`recrad_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html) | Implemented — [`CoordinateOps::rect_to_radec`](src/coordinates.rs#L103) |
+| [`recrad_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html) | Implemented — [`CoordinateOps::rect_to_radec`](src/coordinates/mod.rs#L107) |
 | [`recsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recsph_c.html) | Unimplemented |
 | [`sphcyl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphcyl_c.html) | Unimplemented |
 | [`sphlat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphlat_c.html) | Unimplemented |

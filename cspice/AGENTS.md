@@ -7,3 +7,6 @@
 - Use `get_last_error().expect()` for functions where every possible error is prevented by the Rust wrapper itself.
 - Prefer returning CString from wrappers when the output is likely to be passed back to CSPICE (avoiding reallocation) or its original encoding must be preserved.
 - For string input enums implement function `pub(crate) fn as_c_str(&self) -> &'static CStr`.
+- Input function arguments should match the same order as the wrapped CSPICE function.
+- This crate is still pre-1.0 - breaking changes are acceptable - the goal is to develop the best API.
+- Unit tests can use `let spice = cspice_with_test_kernels()`

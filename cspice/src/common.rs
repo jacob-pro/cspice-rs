@@ -1,8 +1,5 @@
 //! Shared types and conversions.
-use crate::coordinates::Rectangular;
-use crate::vector::Vector3D;
-use cspice_sys::{SpiceBoolean, SpiceDouble, SPICEFALSE};
-use derive_more::Into;
+use cspice_sys::{SpiceBoolean, SPICEFALSE};
 use std::ffi::CStr;
 
 pub(crate) static SET: &CStr = c"SET";
@@ -40,29 +37,5 @@ impl AberrationCorrection {
             Self::XCN => c"XCN",
             Self::XCN_S => c"XCN+S",
         }
-    }
-}
-
-/// A Cartesian state vector consisting of position and velocity.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Into)]
-pub struct State {
-    pub position: Rectangular,
-    pub velocity: Vector3D,
-}
-
-impl From<[SpiceDouble; 6]> for State {
-    fn from(state: [SpiceDouble; 6]) -> Self {
-        Self {
-            position: Rectangular::from([state[0], state[1], state[2]]),
-            velocity: Vector3D([state[3], state[4], state[5]]),
-        }
-    }
-}
-
-impl From<State> for [SpiceDouble; 6] {
-    fn from(state: State) -> Self {
-        let Rectangular { x, y, z } = state.position;
-        let Vector3D([vx, vy, vz]) = state.velocity;
-        [x, y, z, vx, vy, vz]
     }
 }

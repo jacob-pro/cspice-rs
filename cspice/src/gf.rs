@@ -71,7 +71,7 @@ impl GfOps {
         refval: SpiceDouble,
         adjust: SpiceDouble,
         step_size: SpiceDouble,
-        intervals: usize,
+        intervals: SpiceInt,
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {

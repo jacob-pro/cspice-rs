@@ -77,12 +77,12 @@ impl TimeOps {
 #[cfg(test)]
 mod tests {
     use super::LongitudeConvention;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::Error;
 
     #[test]
     fn solar_time_at_greenwich() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00 UTC")?;
         for convention in [
             LongitudeConvention::Planetocentric,
