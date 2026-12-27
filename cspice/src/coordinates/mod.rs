@@ -57,6 +57,24 @@ pub struct Latitudinal {
     pub latitude: SpiceDouble,
 }
 
+/// Spherical coordinates with colatitude measured from the positive Z-axis.
+/// Both angles are in radians.
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Spherical {
+    pub radius: SpiceDouble,
+    pub colatitude: SpiceDouble,
+    pub longitude: SpiceDouble,
+}
+
+/// Cylindrical coordinates with radius measured from the Z-axis,
+/// longitude in radians and signed height above the XY plane.
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Cylindrical {
+    pub radius: SpiceDouble,
+    pub longitude: SpiceDouble,
+    pub z: SpiceDouble,
+}
+
 /// Geodetic longitude and latitude in radians, with altitude measured along
 /// the surface normal in the same units as the spheroid's equatorial radius.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]

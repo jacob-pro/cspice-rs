@@ -1,13 +1,15 @@
 //! Position conversions between coordinate systems.
 use super::{
-    AzEl, CoordinateOps, Geodetic, Latitudinal, Planetographic, RaDec, Rectangular, Spheroid,
+    AzEl, CoordinateOps, Cylindrical, Geodetic, Latitudinal, Planetographic, RaDec, Rectangular,
+    Spherical, Spheroid,
 };
 use crate::error::get_last_error;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::{Error, SpiceError};
 use cspice_sys::{
-    azlrec_c, georec_c, latrec_c, pgrrec_c, radrec_c, recazl_c, recgeo_c, reclat_c, recpgr_c,
-    recrad_c, srfrec_c, SpiceBoolean, SpiceDouble, SpiceInt,
+    azlrec_c, cyllat_c, cylrec_c, cylsph_c, georec_c, latcyl_c, latrec_c, latsph_c, pgrrec_c,
+    radrec_c, recazl_c, reccyl_c, recgeo_c, reclat_c, recpgr_c, recrad_c, recsph_c, sphcyl_c,
+    sphlat_c, sphrec_c, srfrec_c, SpiceBoolean, SpiceDouble, SpiceInt,
 };
 
 impl CoordinateOps {
@@ -102,6 +104,146 @@ impl CoordinateOps {
         let mut rect = [0.0; 3];
         unsafe { latrec_c(lat.radius, lat.longitude, lat.latitude, rect.as_mut_ptr()) };
         rect.into()
+    }
+
+    /// See [recsph_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recsph_c.html).
+    pub fn rect_to_spherical(&self, rect: Rectangular) -> Spherical {
+        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut sph = Spherical::default();
+        unsafe {
+            recsph_c(
+                rect.as_mut_ptr(),
+                &mut sph.radius,
+                &mut sph.colatitude,
+                &mut sph.longitude,
+            )
+        };
+        sph
+    }
+
+    /// See [sphrec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphrec_c.html).
+    pub fn spherical_to_rect(&self, sph: Spherical) -> Rectangular {
+        let mut rect = [0.0; 3];
+        unsafe { sphrec_c(sph.radius, sph.colatitude, sph.longitude, rect.as_mut_ptr()) };
+        rect.into()
+    }
+
+    /// See [reccyl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reccyl_c.html).
+    pub fn rect_to_cylindrical(&self, rect: Rectangular) -> Cylindrical {
+        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut cyl = Cylindrical::default();
+        unsafe {
+            reccyl_c(
+                rect.as_mut_ptr(),
+                &mut cyl.radius,
+                &mut cyl.longitude,
+                &mut cyl.z,
+            )
+        };
+        cyl
+    }
+
+    /// See [cylrec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cylrec_c.html).
+    pub fn cylindrical_to_rect(&self, cyl: Cylindrical) -> Rectangular {
+        let mut rect = [0.0; 3];
+        unsafe { cylrec_c(cyl.radius, cyl.longitude, cyl.z, rect.as_mut_ptr()) };
+        rect.into()
+    }
+
+    /// See [latsph_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsph_c.html).
+    pub fn latitudinal_to_spherical(&self, lat: Latitudinal) -> Spherical {
+        let mut sph = Spherical::default();
+        unsafe {
+            latsph_c(
+                lat.radius,
+                lat.longitude,
+                lat.latitude,
+                &mut sph.radius,
+                &mut sph.colatitude,
+                &mut sph.longitude,
+            )
+        };
+        sph
+    }
+
+    /// See [sphlat_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphlat_c.html).
+    pub fn spherical_to_latitudinal(&self, sph: Spherical) -> Latitudinal {
+        let mut lat = Latitudinal::default();
+        unsafe {
+            sphlat_c(
+                sph.radius,
+                sph.colatitude,
+                sph.longitude,
+                &mut lat.radius,
+                &mut lat.longitude,
+                &mut lat.latitude,
+            )
+        };
+        lat
+    }
+
+    /// See [latcyl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latcyl_c.html).
+    pub fn latitudinal_to_cylindrical(&self, lat: Latitudinal) -> Cylindrical {
+        let mut cyl = Cylindrical::default();
+        unsafe {
+            latcyl_c(
+                lat.radius,
+                lat.longitude,
+                lat.latitude,
+                &mut cyl.radius,
+                &mut cyl.longitude,
+                &mut cyl.z,
+            )
+        };
+        cyl
+    }
+
+    /// See [cyllat_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cyllat_c.html).
+    pub fn cylindrical_to_latitudinal(&self, cyl: Cylindrical) -> Latitudinal {
+        let mut lat = Latitudinal::default();
+        unsafe {
+            cyllat_c(
+                cyl.radius,
+                cyl.longitude,
+                cyl.z,
+                &mut lat.radius,
+                &mut lat.longitude,
+                &mut lat.latitude,
+            )
+        };
+        lat
+    }
+
+    /// See [sphcyl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphcyl_c.html).
+    pub fn spherical_to_cylindrical(&self, sph: Spherical) -> Cylindrical {
+        let mut cyl = Cylindrical::default();
+        unsafe {
+            sphcyl_c(
+                sph.radius,
+                sph.colatitude,
+                sph.longitude,
+                &mut cyl.radius,
+                &mut cyl.longitude,
+                &mut cyl.z,
+            )
+        };
+        cyl
+    }
+
+    /// See [cylsph_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cylsph_c.html).
+    pub fn cylindrical_to_spherical(&self, cyl: Cylindrical) -> Spherical {
+        let mut sph = Spherical::default();
+        unsafe {
+            cylsph_c(
+                cyl.radius,
+                cyl.longitude,
+                cyl.z,
+                &mut sph.radius,
+                &mut sph.colatitude,
+                &mut sph.longitude,
+            )
+        };
+        sph
     }
 
     /// Convert a body-fixed position to geodetic coordinates on the reference spheroid.
@@ -365,13 +507,69 @@ mod tests {
             let rect = Rectangular::from(xyz);
             let radec = spice.coordinates().rect_to_radec(rect);
             let lat = spice.coordinates().rect_to_latitudinal(rect);
+            let sph = spice.coordinates().rect_to_spherical(rect);
+            let cyl = spice.coordinates().rect_to_cylindrical(rect);
             for result in [
+                spice.coordinates().spherical_to_rect(sph),
+                spice.coordinates().cylindrical_to_rect(cyl),
                 spice.coordinates().radec_to_rect(radec),
                 spice.coordinates().latitudinal_to_rect(lat),
             ] {
                 assert_that!(result.x, near(rect.x, 1e-12));
                 assert_that!(result.y, near(rect.y, 1e-12));
                 assert_that!(result.z, near(rect.z, 1e-12));
+            }
+        }
+    }
+
+    #[test]
+    fn direct_coordinate_conversions() {
+        use std::f64::consts::{FRAC_PI_2, FRAC_PI_3};
+
+        let spice = CSpice::acquire();
+        let rect = Rectangular::from([0.0, 3.0_f64.sqrt(), 1.0]);
+        let sph = spice.coordinates().rect_to_spherical(rect);
+        let cyl = spice.coordinates().rect_to_cylindrical(rect);
+        assert_that!(sph.colatitude, near(FRAC_PI_3, 1e-12));
+        assert_that!(cyl.radius, near(3.0_f64.sqrt(), 1e-12));
+
+        // Direct conversions preserve even an unwrapped longitude at the pole.
+        for (rect, longitude) in [(rect, FRAC_PI_2), (Rectangular::from([0.0, 0.0, 2.0]), 7.0)] {
+            let lat = Latitudinal {
+                longitude,
+                ..spice.coordinates().rect_to_latitudinal(rect)
+            };
+            let sph = Spherical {
+                longitude,
+                ..spice.coordinates().rect_to_spherical(rect)
+            };
+            let cyl = Cylindrical {
+                longitude,
+                ..spice.coordinates().rect_to_cylindrical(rect)
+            };
+            for result in [
+                spice.coordinates().latitudinal_to_spherical(lat),
+                spice.coordinates().cylindrical_to_spherical(cyl),
+            ] {
+                assert_that!(result.radius, near(sph.radius, 1e-12));
+                assert_that!(result.colatitude, near(sph.colatitude, 1e-12));
+                assert_that!(result.longitude, near(longitude, 1e-12));
+            }
+            for result in [
+                spice.coordinates().latitudinal_to_cylindrical(lat),
+                spice.coordinates().spherical_to_cylindrical(sph),
+            ] {
+                assert_that!(result.radius, near(cyl.radius, 1e-12));
+                assert_that!(result.longitude, near(longitude, 1e-12));
+                assert_that!(result.z, near(cyl.z, 1e-12));
+            }
+            for result in [
+                spice.coordinates().spherical_to_latitudinal(sph),
+                spice.coordinates().cylindrical_to_latitudinal(cyl),
+            ] {
+                assert_that!(result.radius, near(lat.radius, 1e-12));
+                assert_that!(result.longitude, near(longitude, 1e-12));
+                assert_that!(result.latitude, near(lat.latitude, 1e-12));
             }
         }
     }
