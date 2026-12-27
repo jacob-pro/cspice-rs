@@ -1,6 +1,6 @@
 //! Reference frame discovery, transformations and construction.
 use crate::common::as_bool;
-use crate::coordinates::RectangularState;
+use crate::coordinates::{RectangularState, StateArray};
 use crate::error::get_last_error;
 use crate::set::Set;
 use crate::string::{c_str_from_buffer, CStrExt, TryIntoSpiceStr};
@@ -366,8 +366,8 @@ impl FrameOps {
         plane: RectangularState,
         plane_axis: Axis,
     ) -> Result<StateTransform, SpiceError> {
-        let mut direction = <[SpiceDouble; 6]>::from(direction);
-        let mut plane = <[SpiceDouble; 6]>::from(plane);
+        let mut direction = direction.into_array();
+        let mut plane = plane.into_array();
         let mut transform = StateTransform([[0.0; 6]; 6]);
         unsafe {
             twovxf_c(
@@ -516,8 +516,8 @@ mod tests {
             spice.frames().from_vectors(y, Axis::X, z, Axis::Y)?,
             Rotation::from([y.0, z.0, x.0])
         );
-        let direction = RectangularState::from([1., 0., 0., 0., 1., 0.]);
-        let plane = RectangularState::from([0., 1., 0., -1., 0., 0.]);
+        let direction = RectangularState::from_array([1., 0., 0., 0., 1., 0.]);
+        let plane = RectangularState::from_array([0., 1., 0., -1., 0., 0.]);
         let transform = spice
             .frames()
             .from_states(direction, Axis::X, plane, Axis::Y)?;

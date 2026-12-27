@@ -25,7 +25,7 @@ use cspice::{coordinates::Rectangular, CSpice};
 
 fn main() {
     let spice = CSpice::acquire();
-    let position = Rectangular::from([0.0, -1.0, 1.0]);
+    let position = Rectangular::new(0.0, -1.0, 1.0);
     let result = spice.coordinates().rect_to_radec(position);
 
     println!("Right ascension: {:.2}°", result.ra.to_degrees());

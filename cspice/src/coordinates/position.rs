@@ -20,7 +20,7 @@ impl CoordinateOps {
         azimuth_counterclockwise: bool,
         elevation_positive_z: bool,
     ) -> AzEl {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut az_el = AzEl::default();
         unsafe {
             recazl_c(
@@ -53,12 +53,12 @@ impl CoordinateOps {
                 rect.as_mut_ptr(),
             )
         };
-        rect.into()
+        Rectangular::from_array(rect)
     }
 
     /// See [recrad_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html).
     pub fn rect_to_radec(&self, rect: Rectangular) -> RaDec {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut ra_dec = RaDec::default();
         unsafe {
             recrad_c(
@@ -78,12 +78,12 @@ impl CoordinateOps {
     pub fn radec_to_rect(&self, radec: RaDec) -> Rectangular {
         let mut rect = [0.0; 3];
         unsafe { radrec_c(radec.range, radec.ra, radec.dec, rect.as_mut_ptr()) };
-        rect.into()
+        Rectangular::from_array(rect)
     }
 
     /// See [reclat_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reclat_c.html).
     pub fn rect_to_latitudinal(&self, rect: Rectangular) -> Latitudinal {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut lat = Latitudinal::default();
         unsafe {
             reclat_c(
@@ -103,12 +103,12 @@ impl CoordinateOps {
     pub fn latitudinal_to_rect(&self, lat: Latitudinal) -> Rectangular {
         let mut rect = [0.0; 3];
         unsafe { latrec_c(lat.radius, lat.longitude, lat.latitude, rect.as_mut_ptr()) };
-        rect.into()
+        Rectangular::from_array(rect)
     }
 
     /// See [recsph_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recsph_c.html).
     pub fn rect_to_spherical(&self, rect: Rectangular) -> Spherical {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut sph = Spherical::default();
         unsafe {
             recsph_c(
@@ -125,12 +125,12 @@ impl CoordinateOps {
     pub fn spherical_to_rect(&self, sph: Spherical) -> Rectangular {
         let mut rect = [0.0; 3];
         unsafe { sphrec_c(sph.radius, sph.colatitude, sph.longitude, rect.as_mut_ptr()) };
-        rect.into()
+        Rectangular::from_array(rect)
     }
 
     /// See [reccyl_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reccyl_c.html).
     pub fn rect_to_cylindrical(&self, rect: Rectangular) -> Cylindrical {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut cyl = Cylindrical::default();
         unsafe {
             reccyl_c(
@@ -147,7 +147,7 @@ impl CoordinateOps {
     pub fn cylindrical_to_rect(&self, cyl: Cylindrical) -> Rectangular {
         let mut rect = [0.0; 3];
         unsafe { cylrec_c(cyl.radius, cyl.longitude, cyl.z, rect.as_mut_ptr()) };
-        rect.into()
+        Rectangular::from_array(rect)
     }
 
     /// See [latsph_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsph_c.html).
@@ -254,7 +254,7 @@ impl CoordinateOps {
         rect: Rectangular,
         spheroid: Spheroid,
     ) -> Result<Geodetic, SpiceError> {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut geo = Geodetic::default();
         unsafe {
             recgeo_c(
@@ -290,7 +290,7 @@ impl CoordinateOps {
             )
         };
         get_last_error()?;
-        Ok(rect.into())
+        Ok(Rectangular::from_array(rect))
     }
 
     /// Convert a body-fixed position to planetographic coordinates.
@@ -303,7 +303,7 @@ impl CoordinateOps {
         rect: Rectangular,
         spheroid: Spheroid,
     ) -> Result<Planetographic, Error> {
-        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut rect = rect.into_array();
         let mut pgr = Planetographic::default();
         unsafe {
             recpgr_c(
@@ -343,7 +343,7 @@ impl CoordinateOps {
             )
         };
         get_last_error()?;
-        Ok(rect.into())
+        Ok(Rectangular::from_array(rect))
     }
 
     /// Locate a point on the body's triaxial ellipsoid using planetocentric angles in radians.
@@ -359,7 +359,7 @@ impl CoordinateOps {
         let mut rect = [0.0; 3];
         unsafe { srfrec_c(body, longitude, latitude, rect.as_mut_ptr()) };
         get_last_error()?;
-        Ok(rect.into())
+        Ok(Rectangular::from_array(rect))
     }
 }
 
@@ -449,7 +449,7 @@ mod tests {
             .rect_to_planetographic("EARTH", rect, earth)?;
         assert_that!(pgr.longitude, near(surface.longitude, 1e-12));
 
-        let point = Rectangular::from([-2541.748162, 4780.333036, 3360.428190]);
+        let point = Rectangular::new(-2541.748162, 4780.333036, 3360.428190);
         let geo = spice.coordinates().rect_to_geodetic(point, earth)?;
         assert_that!(geo.longitude.to_degrees(), near(118.0, 1e-6));
         assert_that!(geo.latitude.to_degrees(), near(31.999957, 1e-6));
@@ -489,7 +489,7 @@ mod tests {
     #[test]
     fn rectangular_to_angular_coordinates() {
         let spice = CSpice::acquire();
-        let rect = Rectangular::from([0.0, -1.0, 1.0]);
+        let rect = Rectangular::new(0.0, -1.0, 1.0);
         let radec = spice.coordinates().rect_to_radec(rect);
         let lat = spice.coordinates().rect_to_latitudinal(rect);
         assert_that!(radec.range, near(2.0_f64.sqrt(), EPSILON));
@@ -504,7 +504,7 @@ mod tests {
     fn angular_coordinates_round_trip() {
         let spice = CSpice::acquire();
         for xyz in [[1.0, -2.0, -3.0], [0.0, 0.0, 2.0], [0.0; 3]] {
-            let rect = Rectangular::from(xyz);
+            let rect = Rectangular::from_array(xyz);
             let radec = spice.coordinates().rect_to_radec(rect);
             let lat = spice.coordinates().rect_to_latitudinal(rect);
             let sph = spice.coordinates().rect_to_spherical(rect);
@@ -527,14 +527,14 @@ mod tests {
         use std::f64::consts::{FRAC_PI_2, FRAC_PI_3};
 
         let spice = CSpice::acquire();
-        let rect = Rectangular::from([0.0, 3.0_f64.sqrt(), 1.0]);
+        let rect = Rectangular::new(0.0, 3.0_f64.sqrt(), 1.0);
         let sph = spice.coordinates().rect_to_spherical(rect);
         let cyl = spice.coordinates().rect_to_cylindrical(rect);
         assert_that!(sph.colatitude, near(FRAC_PI_3, 1e-12));
         assert_that!(cyl.radius, near(3.0_f64.sqrt(), 1e-12));
 
         // Direct conversions preserve even an unwrapped longitude at the pole.
-        for (rect, longitude) in [(rect, FRAC_PI_2), (Rectangular::from([0.0, 0.0, 2.0]), 7.0)] {
+        for (rect, longitude) in [(rect, FRAC_PI_2), (Rectangular::new(0.0, 0.0, 2.0), 7.0)] {
             let lat = Latitudinal {
                 longitude,
                 ..spice.coordinates().rect_to_latitudinal(rect)

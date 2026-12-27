@@ -30,7 +30,13 @@ impl VectorOps {
 
 impl From<Rectangular> for Vector3D {
     fn from(rect: Rectangular) -> Self {
-        Self([rect.x, rect.y, rect.z])
+        Self(rect.into_array())
+    }
+}
+
+impl From<Vector3D> for Rectangular {
+    fn from(vector: Vector3D) -> Self {
+        Self::from_array(vector.0)
     }
 }
 

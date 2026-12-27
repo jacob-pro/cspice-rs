@@ -1,35 +1,37 @@
 //! Functions for converting between different types of coordinates.
 use cspice_sys::SpiceDouble;
-use derive_more::Into;
 use std::marker::PhantomData;
 
 mod position;
 mod state;
 
-pub use state::RectangularState;
+pub(crate) use state::StateArray;
+pub use state::{
+    AzElState, CoordinateState, CylindricalState, GeodeticState, LatitudinalState,
+    PlanetographicState, RectangularState, SphericalState,
+};
 
 /// Rectangular coordinates
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Default, PartialEq, Into)]
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Rectangular {
     pub x: SpiceDouble,
     pub y: SpiceDouble,
     pub z: SpiceDouble,
 }
 
-impl From<[SpiceDouble; 3]> for Rectangular {
-    fn from(rect: [SpiceDouble; 3]) -> Self {
-        Rectangular {
-            x: rect[0],
-            y: rect[1],
-            z: rect[2],
-        }
+impl Rectangular {
+    /// Construct a position from its Cartesian components.
+    pub const fn new(x: SpiceDouble, y: SpiceDouble, z: SpiceDouble) -> Self {
+        Self { x, y, z }
     }
-}
 
-impl From<Rectangular> for [SpiceDouble; 3] {
-    fn from(rect: Rectangular) -> Self {
-        [rect.x, rect.y, rect.z]
+    pub(crate) fn from_array([x, y, z]: [SpiceDouble; 3]) -> Self {
+        Self::new(x, y, z)
+    }
+
+    pub(crate) fn into_array(self) -> [SpiceDouble; 3] {
+        [self.x, self.y, self.z]
     }
 }
 
