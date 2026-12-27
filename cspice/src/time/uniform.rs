@@ -67,7 +67,7 @@ impl TimeOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::time::calendar::Gregorian;
     use crate::time::system::{Gps, Tai, Utc};
     use crate::time::{DateTime, Et, J2000, SECONDS_PER_DAY};
@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn julian_dates_preserve_milliseconds() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = Et::new(0.001);
         let tdb: JulianDate<Tdb> = spice.time().convert_uniform_time(et)?;
         let tdt: JulianDate<Tdt> = spice.time().convert_uniform_time(et)?;
@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn uniform_time_conversions() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let tdt = SecondsPastJ2000::<Tdt>::new(0.0);
         let tai: SecondsPastJ2000<Tai> = spice.time().convert_uniform_time(tdt)?;
         let gps: SecondsPastJ2000<Gps> = spice.time().convert_uniform_time(tai)?;

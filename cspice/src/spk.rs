@@ -1,13 +1,13 @@
 //! Functions relating to the Spacecraft and Planet Ephemeris (SPK) subsystem of SPICE.
 
-use crate::coordinates::{AzEl, Rectangular};
+use crate::coordinates::{AzEl, AzElState, Rectangular, RectangularState, StateArray};
 use crate::error::get_last_error;
 use crate::set::Set;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::time::Et;
 use crate::vector::Vector3D;
 use crate::window::Window;
-use crate::{AberrationCorrection, Error, SpiceError, State};
+use crate::{AberrationCorrection, Error, SpiceError};
 use cspice_sys::{
     azlcpo_c, ltime_c, spkacs_c, spkapo_c, spkaps_c, spkcov_c, spkcpo_c, spkcpt_c, spkcvo_c,
     spkcvt_c, spkez_c, spkezp_c, spkezr_c, spkgeo_c, spkgps_c, spkltc_c, spkobj_c, spkpos_c,
@@ -53,19 +53,10 @@ impl FrameEvaluation {
     }
 }
 
-/// Local range (km), angles (radians), and their rates per second.
-#[derive(Copy, Clone, Debug, PartialEq)]
-pub struct AzElState {
-    pub position: AzEl,
-    pub range_rate: SpiceDouble,
-    pub azimuth_rate: SpiceDouble,
-    pub elevation_rate: SpiceDouble,
-}
-
 /// Target state, one-way light time (seconds), and its derivative with respect to observer time.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct CorrectedState {
-    pub state: State,
+    pub state: RectangularState,
     pub light_time: SpiceDouble,
     pub light_time_rate: SpiceDouble,
 }
@@ -100,7 +91,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((position.into(), light_time))
+        Ok((Rectangular::from_array(position), light_time))
     }
 
     /// Return the state (position and velocity) of a target body
@@ -115,7 +106,7 @@ impl SpkOps {
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: SpiceInt,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut pos_vel: [SpiceDouble; 6] = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -130,7 +121,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((State::from(pos_vel), light_time))
+        Ok((RectangularState::from_array(pos_vel), light_time))
     }
 
     /// Return the position of a target body relative to an observing
@@ -160,7 +151,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((position.into(), light_time))
+        Ok((Rectangular::from_array(position), light_time))
     }
 
     /// Return the state (position and velocity) of a target body
@@ -175,7 +166,7 @@ impl SpkOps {
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut pos_vel = [0.0f64; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -190,7 +181,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((State::from(pos_vel), light_time))
+        Ok((RectangularState::from_array(pos_vel), light_time))
     }
 
     /// Add the body IDs in an SPK file to the supplied set.
@@ -243,7 +234,7 @@ impl SpkOps {
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
         observing_body: SpiceInt,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -257,7 +248,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((state.into(), light_time))
+        Ok((RectangularState::from_array(state), light_time))
     }
 
     /// Return the geometric position relative to the observer and one-way light time in seconds.
@@ -283,7 +274,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((position.into(), light_time))
+        Ok((Rectangular::from_array(position), light_time))
     }
 
     /// Return the state relative to the solar system barycenter in the specified
@@ -295,7 +286,7 @@ impl SpkOps {
         target: SpiceInt,
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
-    ) -> Result<State, Error> {
+    ) -> Result<RectangularState, Error> {
         let mut state = [0.0; 6];
         unsafe {
             spkssb_c(
@@ -306,7 +297,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok(state.into())
+        Ok(RectangularState::from_array(state))
     }
 
     /// Return the epoch at the target and elapsed seconds for a signal sent or received at observer_et.
@@ -349,7 +340,7 @@ impl SpkOps {
         observer_position: Rectangular,
         observer_center: impl TryIntoSpiceStr,
         observer_frame: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -359,7 +350,7 @@ impl SpkOps {
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 evaluation.as_c_str().as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
-                <[SpiceDouble; 3]>::from(observer_position).as_mut_ptr(),
+                observer_position.into_array().as_mut_ptr(),
                 observer_center.into_spice_str()?.as_spice_ptr(),
                 observer_frame.into_spice_str()?.as_spice_ptr(),
                 state.as_mut_ptr(),
@@ -367,7 +358,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((state.into(), light_time))
+        Ok((RectangularState::from_array(state), light_time))
     }
 
     /// Return state and light time (s) for a target fixed in target_frame.
@@ -384,12 +375,12 @@ impl SpkOps {
         evaluation: FrameEvaluation,
         aberration_correction: AberrationCorrection,
         observer_name: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
             spkcpt_c(
-                <[SpiceDouble; 3]>::from(target_position).as_mut_ptr(),
+                target_position.into_array().as_mut_ptr(),
                 target_center.into_spice_str()?.as_spice_ptr(),
                 target_frame.into_spice_str()?.as_spice_ptr(),
                 et.value,
@@ -402,7 +393,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((state.into(), light_time))
+        Ok((RectangularState::from_array(state), light_time))
     }
 
     /// Return target state and light time (s) for an observer moving at constant velocity in observer_frame.
@@ -416,11 +407,11 @@ impl SpkOps {
         reference_frame: impl TryIntoSpiceStr,
         evaluation: FrameEvaluation,
         aberration_correction: AberrationCorrection,
-        observer_state: State,
+        observer_state: RectangularState,
         observer_epoch: Et,
         observer_center: impl TryIntoSpiceStr,
         observer_frame: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
@@ -430,7 +421,7 @@ impl SpkOps {
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 evaluation.as_c_str().as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
-                <[SpiceDouble; 6]>::from(observer_state).as_mut_ptr(),
+                observer_state.into_array().as_mut_ptr(),
                 observer_epoch.value,
                 observer_center.into_spice_str()?.as_spice_ptr(),
                 observer_frame.into_spice_str()?.as_spice_ptr(),
@@ -439,7 +430,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((state.into(), light_time))
+        Ok((RectangularState::from_array(state), light_time))
     }
 
     /// Return state and light time (s) for a target moving at constant velocity in target_frame.
@@ -448,7 +439,7 @@ impl SpkOps {
     #[allow(clippy::too_many_arguments)]
     pub fn constant_velocity_target(
         &self,
-        target_state: State,
+        target_state: RectangularState,
         target_epoch: Et,
         target_center: impl TryIntoSpiceStr,
         target_frame: impl TryIntoSpiceStr,
@@ -457,12 +448,12 @@ impl SpkOps {
         evaluation: FrameEvaluation,
         aberration_correction: AberrationCorrection,
         observer_name: impl TryIntoSpiceStr,
-    ) -> Result<(State, SpiceDouble), Error> {
+    ) -> Result<(RectangularState, SpiceDouble), Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
         unsafe {
             spkcvt_c(
-                <[SpiceDouble; 6]>::from(target_state).as_mut_ptr(),
+                target_state.into_array().as_mut_ptr(),
                 target_epoch.value,
                 target_center.into_spice_str()?.as_spice_ptr(),
                 target_frame.into_spice_str()?.as_spice_ptr(),
@@ -476,7 +467,7 @@ impl SpkOps {
             )
         };
         get_last_error()?;
-        Ok((state.into(), light_time))
+        Ok((RectangularState::from_array(state), light_time))
     }
 
     /// Return local azimuth/elevation state and light time (s) for a fixed observer.
@@ -507,7 +498,7 @@ impl SpkOps {
                 aberration_correction.as_c_str().as_spice_ptr(),
                 azimuth_counterclockwise as SpiceBoolean,
                 elevation_positive_z as SpiceBoolean,
-                <[SpiceDouble; 3]>::from(observer_position).as_mut_ptr(),
+                observer_position.into_array().as_mut_ptr(),
                 observer_center.into_spice_str()?.as_spice_ptr(),
                 observer_frame.into_spice_str()?.as_spice_ptr(),
                 state.as_mut_ptr(),
@@ -515,16 +506,13 @@ impl SpkOps {
             )
         };
         get_last_error()?;
+        let [range, az, el, range_rate, azimuth_rate, elevation_rate] = state;
         Ok((
             AzElState {
-                position: AzEl {
-                    range: state[0],
-                    az: state[1],
-                    el: state[2],
-                },
-                range_rate: state[3],
-                azimuth_rate: state[4],
-                elevation_rate: state[5],
+                position: AzEl { range, az, el },
+                range_rate,
+                azimuth_rate,
+                elevation_rate,
             },
             light_time,
         ))
@@ -558,7 +546,7 @@ impl SpkOps {
         };
         get_last_error()?;
         Ok(CorrectedState {
-            state: state.into(),
+            state: RectangularState::from_array(state),
             light_time,
             light_time_rate,
         })
@@ -572,7 +560,7 @@ impl SpkOps {
         target: SpiceInt,
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
-        observer_state: State,
+        observer_state: RectangularState,
         aberration_correction: AberrationCorrection,
     ) -> Result<(Rectangular, SpiceDouble), Error> {
         let mut position = [0.0; 3];
@@ -582,14 +570,14 @@ impl SpkOps {
                 target,
                 et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
-                <[SpiceDouble; 6]>::from(observer_state).as_mut_ptr(),
+                observer_state.into_array().as_mut_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
                 position.as_mut_ptr(),
                 &mut light_time,
             )
         };
         get_last_error()?;
-        Ok((position.into(), light_time))
+        Ok((Rectangular::from_array(position), light_time))
     }
 
     /// Return the corrected state given barycentric observer state and acceleration (km/s²)
@@ -602,7 +590,7 @@ impl SpkOps {
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observer_state: State,
+        observer_state: RectangularState,
         observer_acceleration: Vector3D,
     ) -> Result<CorrectedState, Error> {
         let mut state = [0.0; 6];
@@ -614,7 +602,7 @@ impl SpkOps {
                 et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
-                <[SpiceDouble; 6]>::from(observer_state).as_mut_ptr(),
+                observer_state.into_array().as_mut_ptr(),
                 observer_acceleration.as_ptr().cast_mut(),
                 state.as_mut_ptr(),
                 &mut light_time,
@@ -623,7 +611,7 @@ impl SpkOps {
         };
         get_last_error()?;
         Ok(CorrectedState {
-            state: state.into(),
+            state: RectangularState::from_array(state),
             light_time,
             light_time_rate,
         })
@@ -639,7 +627,7 @@ impl SpkOps {
         et: Et,
         reference_frame: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
-        observer_state: State,
+        observer_state: RectangularState,
     ) -> Result<CorrectedState, Error> {
         let mut state = [0.0; 6];
         let mut light_time = 0.0;
@@ -650,7 +638,7 @@ impl SpkOps {
                 et.value,
                 reference_frame.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
-                <[SpiceDouble; 6]>::from(observer_state).as_mut_ptr(),
+                observer_state.into_array().as_mut_ptr(),
                 state.as_mut_ptr(),
                 &mut light_time,
                 &mut light_time_rate,
@@ -658,7 +646,7 @@ impl SpkOps {
         };
         get_last_error()?;
         Ok(CorrectedState {
-            state: state.into(),
+            state: RectangularState::from_array(state),
             light_time,
             light_time_rate,
         })
@@ -675,13 +663,13 @@ impl SpkOps {
         let mut corrected = [0.0; 3];
         unsafe {
             stelab_c(
-                <[SpiceDouble; 3]>::from(position).as_mut_ptr(),
+                position.into_array().as_mut_ptr(),
                 observer_velocity.as_ptr().cast_mut(),
                 corrected.as_mut_ptr(),
             )
         };
         get_last_error()?;
-        Ok(corrected.into())
+        Ok(Rectangular::from_array(corrected))
     }
 
     /// Apply transmission stellar aberration using the barycentric observer velocity (km/s).
@@ -695,20 +683,20 @@ impl SpkOps {
         let mut corrected = [0.0; 3];
         unsafe {
             stlabx_c(
-                <[SpiceDouble; 3]>::from(position).as_mut_ptr(),
+                position.into_array().as_mut_ptr(),
                 observer_velocity.as_ptr().cast_mut(),
                 corrected.as_mut_ptr(),
             )
         };
         get_last_error()?;
-        Ok(corrected.into())
+        Ok(Rectangular::from_array(corrected))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use googletest::prelude::{assert_that, near};
     use AberrationCorrection::{CN, CN_S, NONE, XCN, XCN_S};
     use FrameEvaluation::{Observer, Target};
@@ -722,7 +710,7 @@ mod tests {
     ];
 
     // Test data generated via spiceypy using the above ephemeris times
-    fn gen_test_data() -> [State; 3] {
+    fn gen_test_data() -> [RectangularState; 3] {
         [
             [
                 -291569.26474221050739f64,
@@ -731,8 +719,7 @@ mod tests {
                 0.64353061379157f64,
                 -0.66608181544709f64,
                 -0.30132283179347f64,
-            ]
-            .into(),
+            ],
             [
                 -289240.78060919046402f64,
                 -269096.44152130186558f64,
@@ -740,8 +727,7 @@ mod tests {
                 0.65006211575479f64,
                 -0.66016273764220f64,
                 -0.29964267392589f64,
-            ]
-            .into(),
+            ],
             [
                 -202558.33919326588511f64,
                 -333880.37279736995697f64,
@@ -749,14 +735,14 @@ mod tests {
                 0.82840534359059f64,
                 -0.44612163419131f64,
                 -0.23419745913028f64,
-            ]
-            .into(),
+            ],
         ]
+        .map(RectangularState::from_array)
     }
 
     #[test]
     fn moon_earth_spkpos_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (pos, lt) = spice
@@ -772,7 +758,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkez_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (state, lt) = spice
@@ -791,7 +777,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkezp_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (pos, lt) = spice
@@ -807,7 +793,7 @@ mod tests {
 
     #[test]
     fn moon_earth_spkezr_test() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let test_data = gen_test_data();
         for i in 0..3 {
             let (state, lt) = spice
@@ -826,7 +812,7 @@ mod tests {
 
     #[test]
     fn inspect_ephemeris() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let file = "test_data/de432s.bsp";
         assert!(spk.objects(file, &mut Set::new(1)).is_err());
@@ -850,7 +836,7 @@ mod tests {
 
     #[test]
     fn geometric_queries_match_easy_readers() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         for et in ETS {
             assert_eq!(
@@ -871,7 +857,7 @@ mod tests {
 
     #[test]
     fn signal_epochs() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         for (direction, sign, correction) in [
             (
@@ -895,12 +881,12 @@ mod tests {
 
     #[test]
     fn moving_observer_and_target() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let epoch = Et::new(0.0);
         let et = Et::new(100.0);
-        let state = State::from([7000.0, 0.0, 0.0, 0.0, 7.0, 0.0]);
-        let position = Rectangular::from([7000.0, 700.0, 0.0]);
+        let state = RectangularState::from_array([7000.0, 0.0, 0.0, 0.0, 7.0, 0.0]);
+        let position = Rectangular::new(7000.0, 700.0, 0.0);
         let (fixed, lt) = spk.constant_position_observer(
             "MOON", et, "J2000", Observer, NONE, position, "EARTH", "J2000",
         )?;
@@ -918,8 +904,8 @@ mod tests {
             state, epoch, "EARTH", "J2000", et, "J2000", Target, NONE, "MOON",
         )?;
         for (forward, reverse) in [(fixed, fixed_target), (moving, moving_target)] {
-            let forward: [f64; 6] = forward.into();
-            let reverse: [f64; 6] = reverse.into();
+            let forward = forward.into_array();
+            let reverse = reverse.into_array();
             assert_eq!(forward, reverse.map(|v| -v));
         }
         Ok(())
@@ -927,9 +913,9 @@ mod tests {
 
     #[test]
     fn equatorial_station() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
-        let station = Rectangular::from([6378.137, 0.0, 0.0]);
+        let station = Rectangular::new(6378.137, 0.0, 0.0);
         let et = Et::new(0.0);
         let observe = |time| {
             spk.azimuth_elevation(
@@ -959,7 +945,7 @@ mod tests {
         // At zero longitude on the equator, north, west and up are +Z, -Y and +X.
         let expected = spice
             .coordinates()
-            .rect_to_azel([z, -y, x].into(), false, true);
+            .rect_to_azel(Rectangular::new(z, -y, x), false, true);
         assert!((lt - expected_lt).abs() < 1e-10);
         assert!((local.position.range - expected.range).abs() < 1e-6);
         assert!((local.position.az - expected.az).abs() < 1e-10);
@@ -974,7 +960,7 @@ mod tests {
 
     #[test]
     fn supplied_observer_matches_earth() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let et = Et::new(0.0);
         let earth = spk.barycentric_state(399, et, "J2000")?;
@@ -1001,7 +987,7 @@ mod tests {
 
     #[test]
     fn apparent_state_uses_observer_acceleration() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = Et::new(0.0);
         let earth = spice.spk().barycentric_state(399, et, "J2000")?;
         // Match spkacs_c's central difference over a two-second interval.
@@ -1031,7 +1017,7 @@ mod tests {
 
     #[test]
     fn stellar_corrections_match_position_reader() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let spk = spice.spk();
         let et = Et::new(0.0);
         let velocity = spk.barycentric_state(399, et, "J2000")?.velocity;

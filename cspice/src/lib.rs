@@ -7,7 +7,7 @@
 //! # use cspice::coordinates::Rectangular;
 //! # use cspice::CSpice;
 //! let spice = CSpice::acquire();
-//! let position = Rectangular::from([0.0, -1.0, 1.0]);
+//! let position = Rectangular::new(0.0, -1.0, 1.0);
 //! let result = spice.coordinates().rect_to_radec(position);
 //!
 //! println!("Right ascension: {:.2}°", result.ra.to_degrees());
@@ -53,7 +53,7 @@ mod error;
 
 use crate::body::BodyOps;
 pub use crate::cell::DestinationTooSmall;
-pub use crate::common::{AberrationCorrection, State};
+pub use crate::common::AberrationCorrection;
 pub use crate::constants::SPEED_OF_LIGHT;
 use crate::coordinates::CoordinateOps;
 use crate::error::configure_error_handling;
@@ -243,7 +243,7 @@ mod tests {
     }
 
     /// Acquire CSpice and load test data (once)
-    pub fn cspice_with_test_data<'t>() -> CSpice<'t> {
+    pub fn cspice_with_test_kernels<'t>() -> CSpice<'t> {
         let spice = CSpice::acquire();
         static SPICE_INIT: Once = Once::new();
         SPICE_INIT.call_once(|| {

@@ -147,7 +147,7 @@ impl TimeOps {
 
 #[cfg(test)]
 mod tests {
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::time::TimeParseError;
     use crate::{CSpice, Error};
 
@@ -198,7 +198,7 @@ mod tests {
 
     #[test]
     fn abbreviated_years() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         spice.time().set_year_expansion_start(1980);
         let expanded = spice.time().string_to_et("75 JAN 01 UTC");
         spice.time().set_year_expansion_start(1969);

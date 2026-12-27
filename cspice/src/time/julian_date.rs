@@ -72,7 +72,7 @@ impl<S: TimeSystem> Display for JulianDate<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::time::calendar::{Gregorian, Mixed};
     use crate::time::DateTime;
     use crate::Error;
@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn utc_julian_date_preserves_milliseconds() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00.001 UTC")?;
         let jd = spice.time().et_to_utc_julian_date(et)?;
         assert_that!((jd.value - J2000) * SECONDS_PER_DAY, near(0.001, 21e-6));
@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn utc_julian_date_maps_leap_second_to_midnight() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let leap = spice.time().string_to_et("2016 DEC 31 23:59:60 UTC")?;
         let midnight = spice.time().string_to_et("2017 JAN 01 00:00:00 UTC")?;
         let jd = spice.time().et_to_utc_julian_date(leap)?;
@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn utc_julian_date_is_independent_of_calendar_and_offset() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let utc = DateTime::<Mixed, _>::new(-599, 1, 1, 0, 0, 0.0, Utc::default());
         let local = DateTime::<Mixed, _>::new(-599, 1, 1, 3, 0, 0.0, Utc::positive(3, 0).unwrap());
         let gregorian = DateTime::<Gregorian, _>::new(-600, 12, 26, 0, 0, 0.0, Utc::default());

@@ -17,7 +17,7 @@ downloadcspice = ["cspice-sys/downloadcspice"]
 [dependencies]
 chrono = { version = "0.4.46", optional = true }
 cspice-sys = { path = "../cspice-sys", version = "1.0.5" }
-derive_more = "0.99.17"
+derive_more = { version = "2.1.1", features = ["constructor", "deref", "deref_mut", "from", "into"] }
 parking_lot = "0.12.1"
 thiserror = "1.0.31"
 

@@ -230,13 +230,13 @@ impl BodyOps {
 
 #[cfg(test)]
 mod tests {
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::Error;
     use googletest::prelude::{assert_that, near};
 
     #[test]
     fn body_identifiers() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         assert_eq!(spice.bodies().id("earth")?, Some(399));
         assert_eq!(spice.bodies().name(399)?.as_deref(), Some(c"EARTH"));
         assert_eq!(spice.bodies().id("123456789")?, None);
@@ -253,7 +253,7 @@ mod tests {
 
     #[test]
     fn body_constants() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         assert!(spice.bodies().has_constant(399, "RADII")?);
         assert!(!spice.bodies().has_constant(399, "radii")?);
 
@@ -274,7 +274,7 @@ mod tests {
 
     #[test]
     fn constant_errors() {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let mut value = [0.0];
         let error = spice
             .bodies()
@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn surface_identifiers() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let bennu = 2101955;
         let name = c"ORX_BENNU_03170MM_SPC_V020";
         let id = 203170020;

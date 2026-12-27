@@ -187,7 +187,7 @@ impl TimeOps {
 #[cfg(test)]
 mod tests {
     use super::{TimeParseError, TimePictureError, UtcFormat};
-    use crate::tests::cspice_with_test_data;
+    use crate::tests::cspice_with_test_kernels;
     use crate::{CSpice, Error};
 
     #[test]
@@ -247,7 +247,7 @@ mod tests {
 
     #[test]
     fn utc_formats_and_leap_seconds() -> Result<(), Error> {
-        let spice = cspice_with_test_data();
+        let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2000 JAN 01 12:00:00 UTC")?;
         for (format, expected) in [
             (UtcFormat::Calendar, "2000 JAN 01 12:00:00.000"),
