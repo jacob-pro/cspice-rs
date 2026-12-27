@@ -57,5 +57,22 @@ pub struct Latitudinal {
     pub latitude: SpiceDouble,
 }
 
+/// Geodetic longitude and latitude in radians, with altitude measured along
+/// the surface normal in the same units as the spheroid's equatorial radius.
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Geodetic {
+    pub longitude: SpiceDouble,
+    pub latitude: SpiceDouble,
+    pub altitude: SpiceDouble,
+}
+
+/// Reference spheroid with a positive equatorial radius and flattening less than one.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Spheroid {
+    pub equatorial_radius: SpiceDouble,
+    /// Flattening coefficient `(equatorial_radius - polar_radius) / equatorial_radius`.
+    pub flattening: SpiceDouble,
+}
+
 /// Coordinate conversions available through [`crate::CSpice::coordinates`].
 pub struct CoordinateOps(pub(crate) PhantomData<*mut ()>);

@@ -1,7 +1,10 @@
 //! Position conversions between coordinate systems.
-use super::{AzEl, CoordinateOps, Latitudinal, RaDec, Rectangular};
+use super::{AzEl, CoordinateOps, Geodetic, Latitudinal, RaDec, Rectangular, Spheroid};
+use crate::error::get_last_error;
+use crate::SpiceError;
 use cspice_sys::{
-    azlrec_c, latrec_c, radrec_c, recazl_c, reclat_c, recrad_c, SpiceBoolean, SpiceDouble,
+    azlrec_c, georec_c, latrec_c, radrec_c, recazl_c, recgeo_c, reclat_c, recrad_c, SpiceBoolean,
+    SpiceDouble,
 };
 
 impl CoordinateOps {
@@ -97,13 +100,119 @@ impl CoordinateOps {
         unsafe { latrec_c(lat.radius, lat.longitude, lat.latitude, rect.as_mut_ptr()) };
         rect.into()
     }
+
+    /// Convert a body-fixed position to geodetic coordinates on the reference spheroid.
+    ///
+    /// See [recgeo_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recgeo_c.html).
+    pub fn rect_to_geodetic(
+        &self,
+        rect: Rectangular,
+        spheroid: Spheroid,
+    ) -> Result<Geodetic, SpiceError> {
+        let mut rect: [SpiceDouble; 3] = rect.into();
+        let mut geo = Geodetic::default();
+        unsafe {
+            recgeo_c(
+                rect.as_mut_ptr(),
+                spheroid.equatorial_radius,
+                spheroid.flattening,
+                &mut geo.longitude,
+                &mut geo.latitude,
+                &mut geo.altitude,
+            )
+        };
+        get_last_error()?;
+        Ok(geo)
+    }
+
+    /// Convert geodetic coordinates to a body-fixed position in the units of the equatorial radius.
+    ///
+    /// See [georec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/georec_c.html).
+    pub fn geodetic_to_rect(
+        &self,
+        geodetic: Geodetic,
+        spheroid: Spheroid,
+    ) -> Result<Rectangular, SpiceError> {
+        let mut rect = [0.0; 3];
+        unsafe {
+            georec_c(
+                geodetic.longitude,
+                geodetic.latitude,
+                geodetic.altitude,
+                spheroid.equatorial_radius,
+                spheroid.flattening,
+                rect.as_mut_ptr(),
+            )
+        };
+        get_last_error()?;
+        Ok(rect.into())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::CSpice;
+    use crate::tests::cspice_with_test_kernels;
+    use crate::{CSpice, Error};
     use googletest::prelude::*;
+
+    #[test]
+    fn earth_geodetic_coordinates() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let mut values = [0.0; 3];
+        let radii = spice.bodies().constants(399, "RADII", &mut values)?;
+        let earth = Spheroid {
+            equatorial_radius: radii[0],
+            flattening: (radii[0] - radii[2]) / radii[0],
+        };
+
+        // NAIF georec_c and recgeo_c examples, in degrees and kilometres.
+        let surface = Geodetic {
+            longitude: 118.0_f64.to_radians(),
+            latitude: 30.0_f64.to_radians(),
+            altitude: 0.0,
+        };
+        let rect = spice.coordinates().geodetic_to_rect(surface, earth)?;
+        assert_that!(rect.x, near(-2595.359123, 1e-6));
+        assert_that!(rect.y, near(4881.160589, 1e-6));
+        assert_that!(rect.z, near(3170.373523, 1e-6));
+
+        let point = Rectangular::from([-2541.748162, 4780.333036, 3360.428190]);
+        let geo = spice.coordinates().rect_to_geodetic(point, earth)?;
+        assert_that!(geo.longitude.to_degrees(), near(118.0, 1e-6));
+        assert_that!(geo.latitude.to_degrees(), near(31.999957, 1e-6));
+        assert_that!(geo.altitude, near(0.001916, 1e-6));
+
+        let result = spice.coordinates().geodetic_to_rect(geo, earth)?;
+        assert_that!(result.x, near(point.x, 1e-9));
+        assert_that!(result.y, near(point.y, 1e-9));
+        assert_that!(result.z, near(point.z, 1e-9));
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_spheroid_parameters() {
+        let spice = CSpice::acquire();
+        let invalid_radius = Spheroid {
+            equatorial_radius: 0.0,
+            flattening: 0.0,
+        };
+        let error = spice
+            .coordinates()
+            .rect_to_geodetic(Rectangular::default(), invalid_radius)
+            .unwrap_err();
+        assert_eq!(error.short_message, "SPICE(VALUEOUTOFRANGE)");
+
+        let invalid_flattening = Spheroid {
+            equatorial_radius: 1.0,
+            flattening: 1.0,
+        };
+        let error = spice
+            .coordinates()
+            .geodetic_to_rect(Geodetic::default(), invalid_flattening)
+            .unwrap_err();
+        assert_eq!(error.short_message, "SPICE(VALUEOUTOFRANGE)");
+    }
 
     #[test]
     fn rectangular_to_angular_coordinates() {
