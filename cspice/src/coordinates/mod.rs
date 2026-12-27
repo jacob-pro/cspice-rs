@@ -105,5 +105,17 @@ pub struct Spheroid {
     pub flattening: SpiceDouble,
 }
 
+impl Spheroid {
+    /// Creates a spheroid from positive equatorial and polar radii in the same units.
+    ///
+    /// See the definition of flattening `f` in [georec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/georec_c.html#Detailed_Input).
+    pub const fn from_radii(equatorial_radius: SpiceDouble, polar_radius: SpiceDouble) -> Self {
+        Self {
+            equatorial_radius,
+            flattening: (equatorial_radius - polar_radius) / equatorial_radius,
+        }
+    }
+}
+
 /// Coordinate conversions available through [`crate::CSpice::coordinates`].
 pub struct CoordinateOps(pub(crate) PhantomData<*mut ()>);

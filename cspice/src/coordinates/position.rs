@@ -375,10 +375,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let mut values = [0.0; 3];
         let radii = spice.bodies().constants(499, "RADII", &mut values)?;
-        let mars = Spheroid {
-            equatorial_radius: radii[0],
-            flattening: (radii[0] - radii[2]) / radii[0],
-        };
+        let mars = Spheroid::from_radii(radii[0], radii[2]);
 
         // NAIF pgrrec_c example, with west-positive longitude.
         let point = Planetographic {
@@ -427,10 +424,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let mut values = [0.0; 3];
         let radii = spice.bodies().constants(399, "RADII", &mut values)?;
-        let earth = Spheroid {
-            equatorial_radius: radii[0],
-            flattening: (radii[0] - radii[2]) / radii[0],
-        };
+        let earth = Spheroid::from_radii(radii[0], radii[2]);
 
         // NAIF georec_c and recgeo_c examples, in degrees and kilometres.
         let surface = Geodetic {

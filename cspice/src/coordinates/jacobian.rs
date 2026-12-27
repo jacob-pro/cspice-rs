@@ -284,10 +284,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let mut values = [0.0; 3];
         let radii = spice.bodies().constants(499, "RADII", &mut values)?;
-        let mars = Spheroid {
-            equatorial_radius: radii[0],
-            flattening: (radii[0] - radii[2]) / radii[0],
-        };
+        let mars = Spheroid::from_radii(radii[0], radii[2]);
         let rect = Rectangular::new(2100.0, 2800.0, 1200.0);
         let geo = spice.coordinates().rect_to_geodetic(rect, mars)?;
         let pgr = spice
