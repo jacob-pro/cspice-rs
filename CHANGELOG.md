@@ -16,3 +16,5 @@
 ## 0.4.0
 
 - Improved time APIs
+- Full coverage of coordinate functions
+- More coverage of SPK subsystem

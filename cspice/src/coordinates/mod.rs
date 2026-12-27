@@ -2,9 +2,11 @@
 use cspice_sys::SpiceDouble;
 use std::marker::PhantomData;
 
+mod jacobian;
 mod position;
 mod state;
 
+pub use jacobian::Jacobian;
 pub(crate) use state::StateArray;
 pub use state::{
     AzElState, CoordinateState, CylindricalState, GeodeticState, LatitudinalState,
