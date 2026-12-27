@@ -1,5 +1,6 @@
 //! Functions for converting between different types of coordinates.
 use cspice_sys::SpiceDouble;
+use derive_more::Constructor;
 use std::marker::PhantomData;
 
 mod jacobian;
@@ -13,9 +14,10 @@ pub use state::{
     LatitudinalState, PlanetographicState, RectangularState, SphericalState,
 };
 
-/// Rectangular coordinates
+/// Rectangular coordinates in Cartesian (x, y, z) order.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Default, PartialEq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Constructor)]
+#[allow(clippy::redundant_field_names)] // Constructor generates `x: x`, etc.
 pub struct Rectangular {
     pub x: SpiceDouble,
     pub y: SpiceDouble,
@@ -23,12 +25,6 @@ pub struct Rectangular {
 }
 
 impl Rectangular {
-    /// Construct a position from its Cartesian components.
-    pub const fn new(x: SpiceDouble, y: SpiceDouble, z: SpiceDouble) -> Self {
-        // X, Y, Z have a conventional order so positional arguments are unambiguous.
-        Self { x, y, z }
-    }
-
     pub(crate) fn from_array([x, y, z]: [SpiceDouble; 3]) -> Self {
         Self::new(x, y, z)
     }
