@@ -1,3 +1,4 @@
+//! State vectors and conversions to and from CSPICE six-element arrays.
 use super::Rectangular;
 use crate::vector::Vector3D;
 use cspice_sys::SpiceDouble;
