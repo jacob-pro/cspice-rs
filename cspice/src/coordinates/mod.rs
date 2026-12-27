@@ -9,8 +9,8 @@ mod state;
 pub use jacobian::Jacobian;
 pub(crate) use state::StateArray;
 pub use state::{
-    AzElState, CoordinateState, CylindricalState, GeodeticState, LatitudinalState,
-    PlanetographicState, RectangularState, SphericalState,
+    AzElState, BodyIndependentState, CoordinateState, CylindricalState, GeodeticState,
+    LatitudinalState, PlanetographicState, RectangularState, SphericalState,
 };
 
 /// Rectangular coordinates
@@ -25,6 +25,7 @@ pub struct Rectangular {
 impl Rectangular {
     /// Construct a position from its Cartesian components.
     pub const fn new(x: SpiceDouble, y: SpiceDouble, z: SpiceDouble) -> Self {
+        // X, Y, Z have a conventional order so positional arguments are unambiguous.
         Self { x, y, z }
     }
 

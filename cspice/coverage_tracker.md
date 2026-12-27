@@ -305,7 +305,7 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`sphlat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphlat_c.html) | Implemented — [`CoordinateOps::spherical_to_latitudinal`](src/coordinates/position.rs#L170) |
 | [`sphrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphrec_c.html) | Implemented — [`CoordinateOps::spherical_to_rect`](src/coordinates/position.rs#L125) |
 | [`srfrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfrec_c.html) | Implemented — [`CoordinateOps::surface_to_rect`](src/coordinates/position.rs#L353) |
-| [`xfmsta_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/xfmsta_c.html) | Implemented — [`CoordinateOps::transform_state`](src/coordinates/state.rs#L180) |
+| [`xfmsta_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/xfmsta_c.html) | Implemented — [`CoordinateOps::transform_state`](src/coordinates/state.rs#L186), [`CoordinateOps::transform_state_with_body`](src/coordinates/state.rs#L200) |
 
 ## Observation geometry
 

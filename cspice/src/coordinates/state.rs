@@ -5,7 +5,7 @@ use super::{
 use crate::error::get_last_error;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::vector::Vector3D;
-use crate::Error;
+use crate::{Error, SpiceError};
 use cspice_sys::{xfmsta_c, SpiceDouble};
 use std::ffi::CStr;
 
@@ -17,11 +17,19 @@ pub(crate) trait StateArray: Sized {
     fn into_array(self) -> [SpiceDouble; 6];
 }
 
-/// A state supported by [`CoordinateOps::transform_state`]. This trait is sealed.
+/// A state supported by [`CoordinateOps::transform_state_with_body`]. This trait is sealed.
 #[allow(private_bounds)]
 pub trait CoordinateState: StateArray {}
 
 impl<T: StateArray> CoordinateState for T {}
+
+/// A state that [`CoordinateOps::transform_state`] can convert without a body.
+pub trait BodyIndependentState: CoordinateState {}
+
+impl BodyIndependentState for RectangularState {}
+impl BodyIndependentState for CylindricalState {}
+impl BodyIndependentState for LatitudinalState {}
+impl BodyIndependentState for SphericalState {}
 
 /// A rectangular state vector consisting of position and velocity.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -93,7 +101,7 @@ pub struct PlanetographicState {
 }
 
 /// Local range (km), angles (radians), and their rates per second.
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct AzElState {
     pub position: AzEl,
     pub range_rate: SpiceDouble,
@@ -160,9 +168,7 @@ state_arrays!(
 impl CoordinateOps {
     /// Convert position and rates within the same reference frame. Angles are in radians.
     ///
-    /// For geodetic or planetographic states, supply a body name or decimal ID and load
-    /// its PCK. Distances must use the same units as the body's radii, normally kilometres.
-    /// For other conversions pass `None`.
+    /// If either state is geodetic or planetographic, use [`Self::transform_state_with_body`].
     ///
     /// See [xfmsta_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/xfmsta_c.html).
     ///
@@ -174,29 +180,44 @@ impl CoordinateOps {
     ///     position: Rectangular::new(7000.0, 0.0, 0.0),
     ///     velocity: Vector3D([0.0, 7.5, 0.0]),
     /// };
-    /// let lat = spice.coordinates().transform_state::<LatitudinalState>(rect, None)?;
-    /// # Ok::<(), cspice::Error>(())
+    /// let lat = spice.coordinates().transform_state::<LatitudinalState>(rect)?;
+    /// # Ok::<(), cspice::SpiceError>(())
     /// ```
-    pub fn transform_state<T: CoordinateState>(
+    pub fn transform_state<T: BodyIndependentState>(
+        &self,
+        state: impl BodyIndependentState,
+    ) -> Result<T, SpiceError> {
+        // CSPICE accepts a blank body when unused but rejects an empty C string.
+        self.transform_state_impl(state, c" ")
+    }
+
+    /// Convert position and rates within the same reference frame using a body name or decimal ID.
+    ///
+    /// For geodetic or planetographic conversions, load the body's PCK and use the same
+    /// distance units as its radii, normally kilometres. Angles are in radians.
+    ///
+    /// See [xfmsta_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/xfmsta_c.html).
+    pub fn transform_state_with_body<T: CoordinateState>(
         &self,
         state: impl CoordinateState,
-        body: Option<&str>,
+        body: impl TryIntoSpiceStr,
     ) -> Result<T, Error> {
-        fn system_name<S: CoordinateState>(_: &S) -> &'static CStr {
-            S::SYSTEM
-        }
+        Ok(self.transform_state_impl(state, &body.into_spice_str()?)?)
+    }
 
-        let input_system = system_name(&state);
+    fn transform_state_impl<S: CoordinateState, T: CoordinateState>(
+        &self,
+        state: S,
+        body: &CStr,
+    ) -> Result<T, SpiceError> {
         let mut input = state.into_array();
         let mut output = [0.0; 6];
-        // CSPICE accepts a blank body when unused but rejects an empty C string.
-        let body = body.map(TryIntoSpiceStr::into_spice_str).transpose()?;
         unsafe {
             xfmsta_c(
                 input.as_mut_ptr(),
-                input_system.as_spice_ptr(),
+                S::SYSTEM.as_spice_ptr(),
                 T::SYSTEM.as_spice_ptr(),
-                body.as_deref().unwrap_or(c" ").as_spice_ptr(),
+                body.as_spice_ptr(),
                 output.as_mut_ptr(),
             )
         };
@@ -214,24 +235,24 @@ mod tests {
     use std::f64::consts::FRAC_PI_2;
 
     #[test]
-    fn position_and_rates_round_trip() -> Result<(), Error> {
+    fn position_and_rates_round_trip() -> Result<(), SpiceError> {
         let spice = CSpice::acquire();
         let input = [3.0, 4.0, 0.0, -4.0, 3.0, 2.0];
         let rect = RectangularState::from_array(input);
-        let cyl: CylindricalState = spice.coordinates().transform_state(rect, None)?;
+        let cyl: CylindricalState = spice.coordinates().transform_state(rect)?;
         assert_that!(cyl.position.radius, near(5.0, 1e-12));
         assert_that!(cyl.radius_rate, near(0.0, 1e-12));
         assert_that!(cyl.longitude_rate, near(1.0, 1e-12));
         assert_that!(cyl.z_rate, near(2.0, 1e-12));
 
-        let lat: LatitudinalState = spice.coordinates().transform_state(cyl, None)?;
+        let lat: LatitudinalState = spice.coordinates().transform_state(cyl)?;
         assert_that!(lat.latitude_rate, near(0.4, 1e-12));
-        let sph: SphericalState = spice.coordinates().transform_state(lat, None)?;
+        let sph: SphericalState = spice.coordinates().transform_state(lat)?;
         assert_that!(sph.position.colatitude, near(FRAC_PI_2, 1e-12));
         assert_that!(sph.colatitude_rate, near(-0.4, 1e-12));
         assert_that!(sph.longitude_rate, near(1.0, 1e-12));
 
-        let result: RectangularState = spice.coordinates().transform_state(sph, None)?;
+        let result: RectangularState = spice.coordinates().transform_state(sph)?;
         for (actual, expected) in result.into_array().into_iter().zip(input) {
             assert_that!(actual, near(expected, 1e-12));
         }
@@ -243,33 +264,23 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let input = [0.0, 3500.0, 0.0, -3.5, 0.0, 1.0];
         let rect = RectangularState::from_array(input);
-        let geo: GeodeticState = spice.coordinates().transform_state(rect, Some("MARS"))?;
+        let geo: GeodeticState = spice
+            .coordinates()
+            .transform_state_with_body(rect, "MARS")?;
         assert_that!(geo.position.longitude, near(FRAC_PI_2, 1e-12));
         assert_that!(geo.position.altitude, near(103.81, 1e-9));
         assert_that!(geo.longitude_rate, near(0.001, 1e-12));
 
-        let pgr: PlanetographicState = spice.coordinates().transform_state(geo, Some("499"))?;
+        let pgr: PlanetographicState =
+            spice.coordinates().transform_state_with_body(geo, c"499")?;
         assert_that!(pgr.position.longitude, near(3.0 * FRAC_PI_2, 1e-12));
         assert_that!(pgr.longitude_rate, near(-0.001, 1e-12));
 
-        let result: RectangularState = spice.coordinates().transform_state(pgr, Some("MARS"))?;
+        let result: RectangularState =
+            spice.coordinates().transform_state_with_body(pgr, "MARS")?;
         for (actual, expected) in result.into_array().into_iter().zip(input) {
             assert_that!(actual, near(expected, 1e-9));
         }
         Ok(())
-    }
-
-    #[test]
-    fn missing_body() {
-        let spice = CSpice::acquire();
-        let rect = RectangularState::from_array([7000.0, 0.0, 0.0, 0.0, 7.5, 0.0]);
-        let error = spice
-            .coordinates()
-            .transform_state::<GeodeticState>(rect, None)
-            .unwrap_err();
-        assert_eq!(
-            error.as_spice_error().unwrap().short_message,
-            "SPICE(IDCODENOTFOUND)"
-        );
     }
 }
