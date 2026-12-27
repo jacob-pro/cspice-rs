@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **97** have public Rust wrappers, **10** are exposed as Rust constants, **6** are used only by internal error handlers, **504** are unimplemented, and **34** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **100** have public Rust wrappers, **10** are exposed as Rust constants, **6** are used only by internal error handlers, **501** are unimplemented, and **34** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -272,7 +272,7 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`azlrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html) | Implemented — [`CoordinateOps::azel_to_rect`](src/coordinates/position.rs#L34) |
+| [`azlrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/azlrec_c.html) | Implemented — [`CoordinateOps::azel_to_rect`](src/coordinates/position.rs#L37) |
 | [`cyllat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cyllat_c.html) | Unimplemented |
 | [`cylrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cylrec_c.html) | Unimplemented |
 | [`cylsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/cylsph_c.html) | Unimplemented |
@@ -288,23 +288,23 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`drdpgr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/drdpgr_c.html) | Unimplemented |
 | [`drdsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/drdsph_c.html) | Unimplemented |
 | [`dsphdr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/dsphdr_c.html) | Unimplemented |
-| [`georec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/georec_c.html) | Implemented — [`CoordinateOps::geodetic_to_rect`](src/coordinates/position.rs#L131) |
+| [`georec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/georec_c.html) | Implemented — [`CoordinateOps::geodetic_to_rect`](src/coordinates/position.rs#L134) |
 | [`latcyl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latcyl_c.html) | Unimplemented |
-| [`latrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latrec_c.html) | Implemented — [`CoordinateOps::latitudinal_to_rect`](src/coordinates/position.rs#L98) |
+| [`latrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latrec_c.html) | Implemented — [`CoordinateOps::latitudinal_to_rect`](src/coordinates/position.rs#L101) |
 | [`latsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsph_c.html) | Unimplemented |
-| [`pgrrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pgrrec_c.html) | Unimplemented |
-| [`radrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/radrec_c.html) | Implemented — [`CoordinateOps::radec_to_rect`](src/coordinates/position.rs#L73) |
-| [`recazl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html) | Implemented — [`CoordinateOps::rect_to_azel`](src/coordinates/position.rs#L12) |
+| [`pgrrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/pgrrec_c.html) | Implemented — [`CoordinateOps::planetographic_to_rect`](src/coordinates/position.rs#L185) |
+| [`radrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/radrec_c.html) | Implemented — [`CoordinateOps::radec_to_rect`](src/coordinates/position.rs#L76) |
+| [`recazl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recazl_c.html) | Implemented — [`CoordinateOps::rect_to_azel`](src/coordinates/position.rs#L15) |
 | [`reccyl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reccyl_c.html) | Unimplemented |
-| [`recgeo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recgeo_c.html) | Implemented — [`CoordinateOps::rect_to_geodetic`](src/coordinates/position.rs#L107) |
-| [`reclat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reclat_c.html) | Implemented — [`CoordinateOps::rect_to_latitudinal`](src/coordinates/position.rs#L80) |
-| [`recpgr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recpgr_c.html) | Unimplemented |
-| [`recrad_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html) | Implemented — [`CoordinateOps::rect_to_radec`](src/coordinates/position.rs#L55) |
+| [`recgeo_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recgeo_c.html) | Implemented — [`CoordinateOps::rect_to_geodetic`](src/coordinates/position.rs#L110) |
+| [`reclat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reclat_c.html) | Implemented — [`CoordinateOps::rect_to_latitudinal`](src/coordinates/position.rs#L83) |
+| [`recpgr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recpgr_c.html) | Implemented — [`CoordinateOps::rect_to_planetographic`](src/coordinates/position.rs#L158) |
+| [`recrad_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recrad_c.html) | Implemented — [`CoordinateOps::rect_to_radec`](src/coordinates/position.rs#L58) |
 | [`recsph_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/recsph_c.html) | Unimplemented |
 | [`sphcyl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphcyl_c.html) | Unimplemented |
 | [`sphlat_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphlat_c.html) | Unimplemented |
 | [`sphrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sphrec_c.html) | Unimplemented |
-| [`srfrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfrec_c.html) | Unimplemented |
+| [`srfrec_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfrec_c.html) | Implemented — [`CoordinateOps::surface_to_rect`](src/coordinates/position.rs#L211) |
 | [`xfmsta_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/xfmsta_c.html) | Unimplemented |
 
 ## Observation geometry

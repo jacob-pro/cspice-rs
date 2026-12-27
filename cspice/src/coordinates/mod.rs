@@ -66,6 +66,16 @@ pub struct Geodetic {
     pub altitude: SpiceDouble,
 }
 
+/// Planetographic longitude and latitude in radians, with altitude in the
+/// units of the equatorial radius. The body's longitude convention determines
+/// whether longitude increases eastward or westward.
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Planetographic {
+    pub longitude: SpiceDouble,
+    pub latitude: SpiceDouble,
+    pub altitude: SpiceDouble,
+}
+
 /// Reference spheroid with a positive equatorial radius and flattening less than one.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Spheroid {
