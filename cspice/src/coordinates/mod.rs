@@ -3,10 +3,12 @@ use cspice_sys::SpiceDouble;
 use derive_more::Constructor;
 use std::marker::PhantomData;
 
+mod component;
 mod jacobian;
 mod position;
 mod state;
 
+pub use component::CoordinateComponent;
 pub use jacobian::Jacobian;
 pub(crate) use state::StateArray;
 pub use state::{
@@ -101,6 +103,18 @@ pub struct Spheroid {
     pub equatorial_radius: SpiceDouble,
     /// Flattening coefficient `(equatorial_radius - polar_radius) / equatorial_radius`.
     pub flattening: SpiceDouble,
+}
+
+impl Spheroid {
+    /// Creates a spheroid from positive equatorial and polar radii in the same units.
+    ///
+    /// See the definition of flattening `f` in [georec_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/georec_c.html#Detailed_Input).
+    pub const fn from_radii(equatorial_radius: SpiceDouble, polar_radius: SpiceDouble) -> Self {
+        Self {
+            equatorial_radius,
+            flattening: (equatorial_radius - polar_radius) / equatorial_radius,
+        }
+    }
 }
 
 /// Coordinate conversions available through [`crate::CSpice::coordinates`].
