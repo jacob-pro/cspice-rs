@@ -24,12 +24,12 @@ pub use terminator::{
 
 /// Target shape for angular separation calculations and searches.
 #[derive(Copy, Clone, Debug)]
-pub enum Shape {
+pub enum SeparationShape {
     Sphere,
     Point,
 }
 
-impl Shape {
+impl SeparationShape {
     pub(crate) fn as_c_str(&self) -> &'static CStr {
         match self {
             Self::Sphere => c"SPHERE",
@@ -174,10 +174,10 @@ impl ObservationOps {
         &self,
         et: Et,
         target1: impl TryIntoSpiceStr,
-        shape1: Shape,
+        shape1: SeparationShape,
         frame1: impl TryIntoSpiceStr,
         target2: impl TryIntoSpiceStr,
-        shape2: Shape,
+        shape2: SeparationShape,
         frame2: impl TryIntoSpiceStr,
         observing_body: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
@@ -307,10 +307,10 @@ mod tests {
         let separation = spice.observation().target_separation(
             Et::new(0.0),
             "SUN",
-            Shape::Sphere,
+            SeparationShape::Sphere,
             "IAU_SUN",
             "MOON",
-            Shape::Point,
+            SeparationShape::Point,
             "IAU_MOON",
             "EARTH",
             AberrationCorrection::LT_S,
