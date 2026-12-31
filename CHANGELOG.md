@@ -18,3 +18,8 @@
 - Improved time APIs
 - Full coverage of coordinate functions
 - More coverage of SPK subsystem
+
+## 0.5.0
+
+- Improved error traceback support
+- Support for observation geometry

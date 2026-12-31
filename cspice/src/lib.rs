@@ -39,6 +39,7 @@ pub mod coordinates;
 pub mod frame;
 pub mod gf;
 pub mod kernel;
+pub mod observation;
 pub mod set;
 pub mod spk;
 pub mod string;
@@ -61,6 +62,7 @@ pub use crate::error::{Error, SpiceError};
 use crate::frame::FrameOps;
 use crate::gf::GfOps;
 use crate::kernel::KernelOps;
+use crate::observation::ObservationOps;
 use crate::set::SetOps;
 use crate::spk::SpkOps;
 use crate::time::TimeOps;
@@ -81,6 +83,7 @@ pub struct CSpice<'t> {
     frame_ops: FrameOps,
     gf_ops: GfOps,
     kernel_ops: KernelOps,
+    observation_ops: ObservationOps,
     set_ops: SetOps,
     spk_ops: SpkOps,
     time_ops: TimeOps,
@@ -97,6 +100,7 @@ impl<'t> CSpice<'t> {
             frame_ops: FrameOps(PhantomData),
             gf_ops: GfOps(PhantomData),
             kernel_ops: KernelOps(PhantomData),
+            observation_ops: ObservationOps(PhantomData),
             set_ops: SetOps(PhantomData),
             spk_ops: SpkOps(PhantomData),
             time_ops: TimeOps(PhantomData),
@@ -171,6 +175,12 @@ impl<'t> CSpice<'t> {
         &self.kernel_ops
     }
 
+    /// Compute observation geometry at a given epoch.
+    #[inline]
+    pub fn observation(&self) -> &ObservationOps {
+        &self.observation_ops
+    }
+
     /// Operations on integer sets.
     #[inline]
     pub fn sets(&self) -> &SetOps {
@@ -205,8 +215,8 @@ impl<'t> CSpice<'t> {
 #[cfg(test)]
 mod tests {
     use super::{
-        BodyOps, CSpice, CoordinateOps, FrameOps, GfOps, KernelOps, SetOps, SpkOps, TimeOps,
-        VectorOps, WindowOps, SPICE_LOCK,
+        BodyOps, CSpice, CoordinateOps, FrameOps, GfOps, KernelOps, ObservationOps, SetOps, SpkOps,
+        TimeOps, VectorOps, WindowOps, SPICE_LOCK,
     };
     use static_assertions::assert_not_impl_any;
     use std::path::PathBuf;
@@ -219,6 +229,7 @@ mod tests {
     assert_not_impl_any!(FrameOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(GfOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(KernelOps: Send, Sync, Copy, Clone, Default);
+    assert_not_impl_any!(ObservationOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(SetOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(SpkOps: Send, Sync, Copy, Clone, Default);
     assert_not_impl_any!(TimeOps: Send, Sync, Copy, Clone, Default);

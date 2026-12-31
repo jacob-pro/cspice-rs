@@ -2,6 +2,7 @@
 
 use crate::coordinates::CoordinateComponent;
 use crate::error::get_last_error;
+use crate::observation::Shape;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::vector::Vector3D;
 use crate::window::Window;
@@ -11,21 +12,6 @@ use cspice_sys::{
 };
 use std::ffi::CStr;
 use std::marker::PhantomData;
-
-#[derive(Copy, Clone, Debug)]
-pub enum Shape {
-    Sphere,
-    Point,
-}
-
-impl Shape {
-    pub(crate) fn as_c_str(&self) -> &'static CStr {
-        match self {
-            Self::Sphere => c"SPHERE",
-            Self::Point => c"POINT",
-        }
-    }
-}
 
 #[derive(Copy, Clone, Debug)]
 pub enum RelationalOperator {
