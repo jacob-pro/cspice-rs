@@ -48,8 +48,10 @@ impl Dsk {
 
     /// Restrict the model to the supplied surface IDs.
     ///
-    /// The selection is formatted once and owns its data. CSPICE reports an
-    /// error when a calculation uses an empty list or no loaded surface matches.
+    /// Resolve surface names with [`crate::body::BodyOps::surface_id_by_body_name`].
+    /// A name can resolve even when its DSK is absent. CSPICE uses the loaded
+    /// surfaces matching any listed ID and reports an error if none match
+    /// or the list is empty. The selection is formatted once and owns its data.
     pub fn surfaces(ids: &[SpiceInt]) -> Self {
         let mut method = String::from("DSK/UNPRIORITIZED/SURFACES = ");
         for (i, id) in ids.iter().enumerate() {

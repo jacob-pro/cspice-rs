@@ -332,6 +332,41 @@ mod tests {
     }
 
     #[test]
+    fn bennu_tangent_terminator_uses_selected_surfaces() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
+        let terminator = |ids: &[SpiceInt]| {
+            let surface = SurfaceMethod::dsk(Dsk::surfaces(ids));
+            spice.observation().terminator_points(
+                &TerminatorMethod::umbral(CurveMethod::tangent(surface)),
+                "SUN",
+                "BENNU",
+                et,
+                "IAU_BENNU",
+                AberrationCorrection::NONE,
+                TerminatorCorrectionLocus::Center,
+                "EARTH",
+                NORTH,
+                FRAC_PI_2,
+                4,
+                4.0,
+                1e-12,
+                16,
+            )
+        };
+        let error = terminator(&[203_170_020]).unwrap_err();
+        assert_eq!(
+            error.as_spice_error().unwrap().short_message,
+            "SPICE(DSKDATANOTFOUND)"
+        );
+        let cuts = terminator(&[203_170_020, 312_600_021])?;
+        assert_eq!(cuts.iter().map(Vec::len).collect::<Vec<_>>(), [1, 1, 1, 1]);
+        assert_that!(cuts[0][0].point.z, near(0.250588888217106, 1e-6));
+        assert_that!(cuts[2][0].point.z, near(-0.242000700392704, 1e-6));
+        Ok(())
+    }
+
+    #[test]
     fn insufficient_terminator_capacity() {
         let spice = cspice_with_test_kernels();
         let error = spice

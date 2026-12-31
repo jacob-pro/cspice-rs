@@ -22,4 +22,4 @@
 ## 0.5.0
 
 - Improved error traceback support
-- Support for observation geometry
+- Coverage of observation geometry

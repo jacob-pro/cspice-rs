@@ -425,6 +425,35 @@ mod tests {
     }
 
     #[test]
+    fn bennu_intercept_filters_loaded_surfaces() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
+        // The frame kernel names the older model, but only the newer DSK is loaded.
+        let older = spice
+            .bodies()
+            .surface_id_by_body_name("BENNU", "ORX_BENNU_03170MM_SPC_V020")?
+            .unwrap();
+        let intercept = |ids: &[SpiceInt]| {
+            spice.observation().sub_observer_point(
+                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids)),
+                "BENNU",
+                et,
+                "IAU_BENNU",
+                AberrationCorrection::NONE,
+                "EARTH",
+            )
+        };
+        let error = intercept(&[older]).unwrap_err();
+        assert_eq!(
+            error.as_spice_error().unwrap().short_message,
+            "SPICE(DSKDATANOTFOUND)"
+        );
+        let hit = intercept(&[older, BENNU_SURFACE])?;
+        assert_that!(hit.point.y, near(0.252610239762845, 1e-6));
+        Ok(())
+    }
+
+    #[test]
     fn ray_to_earth_center() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = Et::new(0.0);
