@@ -38,6 +38,21 @@ impl Shape {
     }
 }
 
+// N0067 stores occultation shapes and cached surface methods in 500-byte buffers.
+const MAX_METHOD_LEN: usize = 500;
+
+/// A surface method exceeds CSPICE's 500-byte limit, including any prefixes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("surface method exceeds the {MAX_METHOD_LEN}-byte CSPICE limit")]
+pub struct MethodTooLong;
+
+fn check_method_len(len: usize) -> Result<(), MethodTooLong> {
+    if len > MAX_METHOD_LEN {
+        return Err(MethodTooLong);
+    }
+    Ok(())
+}
+
 /// DSK surfaces to use for a target, without prioritization.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dsk(Cow<'static, CStr>);
@@ -52,17 +67,20 @@ impl Dsk {
     /// A name can resolve even when its DSK is absent. CSPICE uses the loaded
     /// surfaces matching any listed ID and reports an error if none match
     /// or the list is empty. The selection is formatted once and owns its data.
-    pub fn surfaces(ids: &[SpiceInt]) -> Self {
-        let mut method = String::from("DSK/UNPRIORITIZED/SURFACES = ");
+    ///
+    /// Returns [MethodTooLong] if the formatted selection exceeds 500 bytes.
+    pub fn surfaces(ids: &[SpiceInt]) -> Result<Self, MethodTooLong> {
+        let mut method = String::from("DSK/UNPRIORITIZED/SURFACES=");
         for (i, id) in ids.iter().enumerate() {
             if i > 0 {
-                method.push_str(", ");
+                method.push(',');
             }
             write!(method, "{id}").unwrap();
+            check_method_len(method.len())?;
         }
-        Self(Cow::Owned(
+        Ok(Self(Cow::Owned(
             CString::new(method).expect("numeric surface IDs contain no NUL"),
-        ))
+        )))
     }
 }
 
@@ -234,6 +252,30 @@ mod tests {
     use googletest::prelude::{assert_that, near};
 
     #[test]
+    fn dsk_method_length() {
+        let mut ids = [100_000_000; 48];
+        ids[47] = 123;
+        let selection = Dsk::surfaces(&ids).unwrap();
+        assert_eq!(selection.0.to_bytes().len(), 500);
+        ids[47] = 1234;
+        assert_eq!(Dsk::surfaces(&ids), Err(MethodTooLong));
+    }
+
+    #[test]
+    fn dsk_method_prefixes_count_towards_limit() {
+        let mut ids = [100_000_000; 47];
+        ids[46] = 123;
+        let selection = Dsk::surfaces(&ids).unwrap();
+        assert!(SubPointMethod::intercept_dsk(selection.clone()).is_ok());
+        let curve = CurveMethod::tangent(SurfaceMethod::dsk(selection));
+        assert_eq!(TerminatorMethod::penumbral(curve), Err(MethodTooLong));
+
+        ids[46] = 1234;
+        let selection = Dsk::surfaces(&ids).unwrap();
+        assert_eq!(SubPointMethod::intercept_dsk(selection), Err(MethodTooLong));
+    }
+
+    #[test]
     fn earth_solar_longitude() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let longitude = spice.observation().solar_longitude(
@@ -283,23 +325,23 @@ mod tests {
         const BENNU_SURFACE: SpiceInt = 312_600_021;
         let first = spice.time().string_to_et("2019 JAN 01 TDB")?;
         let second = spice.time().string_to_et("2019 JAN 02 TDB")?;
-        let selected = OccultationShape::dsk(Dsk::surfaces(&[BENNU_SURFACE]));
+        let selected = OccultationShape::dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap());
         for (shape, et, expected_error) in [
             (&selected, first, None),
             (&selected, second, None),
             (&OccultationShape::dsk(Dsk::ALL), first, None),
             (
-                &OccultationShape::dsk(Dsk::surfaces(&[1, BENNU_SURFACE])),
+                &OccultationShape::dsk(Dsk::surfaces(&[1, BENNU_SURFACE]).unwrap()),
                 first,
                 None,
             ),
             (
-                &OccultationShape::dsk(Dsk::surfaces(&[1])),
+                &OccultationShape::dsk(Dsk::surfaces(&[1]).unwrap()),
                 first,
                 Some("SPICE(DSKDATANOTFOUND)"),
             ),
             (
-                &OccultationShape::dsk(Dsk::surfaces(&[])),
+                &OccultationShape::dsk(Dsk::surfaces(&[]).unwrap()),
                 first,
                 Some("SPICE(BADMETHODSYNTAX)"),
             ),

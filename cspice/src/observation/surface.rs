@@ -1,4 +1,4 @@
-use super::{Dsk, ObservationOps};
+use super::{check_method_len, Dsk, MethodTooLong, ObservationOps};
 use crate::common::{as_bool, SpiceArray};
 use crate::coordinates::{LongitudeLatitude, Rectangular};
 use crate::error::get_last_error;
@@ -43,21 +43,26 @@ impl SubPointMethod {
 
     /// Intersect the ray toward the nearest point on the reference ellipsoid
     /// with the selected DSK surfaces.
-    pub fn nadir_dsk(dsk: Dsk) -> Self {
+    ///
+    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
+    pub fn nadir_dsk(dsk: Dsk) -> Result<Self, MethodTooLong> {
         Self::dsk(c"NADIR/DSK/UNPRIORITIZED", b"NADIR/", dsk)
     }
 
     /// Intersect the ray toward the target center with the selected DSK surfaces.
-    pub fn intercept_dsk(dsk: Dsk) -> Self {
+    ///
+    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
+    pub fn intercept_dsk(dsk: Dsk) -> Result<Self, MethodTooLong> {
         Self::dsk(c"INTERCEPT/DSK/UNPRIORITIZED", b"INTERCEPT/", dsk)
     }
 
-    fn dsk(all: &'static CStr, prefix: &[u8], dsk: Dsk) -> Self {
+    fn dsk(all: &'static CStr, prefix: &[u8], dsk: Dsk) -> Result<Self, MethodTooLong> {
         match dsk.0 {
-            Cow::Borrowed(_) => Self(Cow::Borrowed(all)),
+            Cow::Borrowed(_) => Ok(Self(Cow::Borrowed(all))),
             Cow::Owned(selection) => {
+                check_method_len(prefix.len() + selection.as_bytes().len())?;
                 let method = [prefix, selection.as_bytes()].concat();
-                Self(Cow::Owned(CString::new(method).unwrap()))
+                Ok(Self(Cow::Owned(CString::new(method).unwrap())))
             }
         }
     }
@@ -390,7 +395,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
         let observer = spice.observation().sub_observer_point(
-            &SubPointMethod::nadir_dsk(Dsk::surfaces(&[BENNU_SURFACE])),
+            &SubPointMethod::nadir_dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap()).unwrap(),
             "BENNU",
             et,
             "IAU_BENNU",
@@ -413,7 +418,7 @@ mod tests {
             .unwrap();
         assert_that!(hit.point.y, near(observer.point.y, 1e-6));
         let solar = spice.observation().sub_solar_point(
-            &SubPointMethod::intercept_dsk(Dsk::ALL),
+            &SubPointMethod::intercept_dsk(Dsk::ALL).unwrap(),
             "BENNU",
             et,
             "IAU_BENNU",
@@ -435,7 +440,7 @@ mod tests {
             .unwrap();
         let intercept = |ids: &[SpiceInt]| {
             spice.observation().sub_observer_point(
-                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids)),
+                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids).unwrap()).unwrap(),
                 "BENNU",
                 et,
                 "IAU_BENNU",
@@ -551,7 +556,7 @@ mod tests {
     fn bennu_surface_points_and_normals() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 TDB")?;
-        let method = SurfaceMethod::dsk(Dsk::surfaces(&[BENNU_SURFACE]));
+        let method = SurfaceMethod::dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap());
         let points = spice.observation().surface_points(
             &method,
             "BENNU",

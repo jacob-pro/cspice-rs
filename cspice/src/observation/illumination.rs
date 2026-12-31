@@ -175,7 +175,7 @@ mod tests {
     fn bennu_visibility_and_illumination() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 TDB")?;
-        let method = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]));
+        let method = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]).unwrap());
         let points = spice.observation().surface_points(
             &method,
             "BENNU",

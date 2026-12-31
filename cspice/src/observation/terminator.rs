@@ -1,4 +1,7 @@
-use super::{surface::point_count, ObservationOps, SurfaceMethod, SurfacePoint};
+use super::{
+    check_method_len, surface::point_count, MethodTooLong, ObservationOps, SurfaceMethod,
+    SurfacePoint,
+};
 use crate::common::SpiceArray;
 use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
@@ -47,13 +50,23 @@ pub struct TerminatorMethod(CString);
 
 impl TerminatorMethod {
     /// Find the boundary of total shadow.
-    pub fn umbral(curve: CurveMethod) -> Self {
-        Self(prefixed(TerminatorType::Umbral.as_c_str(), &curve.0))
+    ///
+    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
+    pub fn umbral(curve: CurveMethod) -> Result<Self, MethodTooLong> {
+        Self::new(TerminatorType::Umbral, curve)
     }
 
     /// Find the boundary of full illumination.
-    pub fn penumbral(curve: CurveMethod) -> Self {
-        Self(prefixed(TerminatorType::Penumbral.as_c_str(), &curve.0))
+    ///
+    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
+    pub fn penumbral(curve: CurveMethod) -> Result<Self, MethodTooLong> {
+        Self::new(TerminatorType::Penumbral, curve)
+    }
+
+    fn new(kind: TerminatorType, curve: CurveMethod) -> Result<Self, MethodTooLong> {
+        let method = prefixed(kind.as_c_str(), &curve.0);
+        check_method_len(method.as_bytes().len())?;
+        Ok(Self(method))
     }
 }
 
@@ -279,7 +292,7 @@ mod tests {
     fn earth_terminator_cuts() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let cuts = spice.observation().terminator_points(
-            &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)),
+            &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)).unwrap(),
             "SUN",
             "EARTH",
             Et::new(0.0),
@@ -309,9 +322,9 @@ mod tests {
     fn bennu_guided_terminator_preserves_empty_cuts() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
-        let surface = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]));
+        let surface = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]).unwrap());
         let cuts = spice.observation().terminator_points(
-            &TerminatorMethod::penumbral(CurveMethod::guided(surface)),
+            &TerminatorMethod::penumbral(CurveMethod::guided(surface)).unwrap(),
             "SUN",
             "BENNU",
             et,
@@ -336,9 +349,9 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
         let terminator = |ids: &[SpiceInt]| {
-            let surface = SurfaceMethod::dsk(Dsk::surfaces(ids));
+            let surface = SurfaceMethod::dsk(Dsk::surfaces(ids).unwrap());
             spice.observation().terminator_points(
-                &TerminatorMethod::umbral(CurveMethod::tangent(surface)),
+                &TerminatorMethod::umbral(CurveMethod::tangent(surface)).unwrap(),
                 "SUN",
                 "BENNU",
                 et,
@@ -372,7 +385,7 @@ mod tests {
         let error = spice
             .observation()
             .terminator_points(
-                &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)),
+                &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)).unwrap(),
                 "SUN",
                 "EARTH",
                 Et::new(0.0),
