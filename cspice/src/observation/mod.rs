@@ -10,16 +10,17 @@ use std::ffi::{CStr, CString};
 use std::fmt::Write;
 use std::marker::PhantomData;
 
+mod curves;
 mod illumination;
 mod surface;
-mod terminator;
 
+pub use curves::{
+    CurveMethod, EllipsoidTerminator, LimbCorrectionLocus, TerminatorCorrectionLocus,
+    TerminatorMethod, TerminatorType,
+};
 pub use illumination::{Illumination, IlluminationWithFlags};
 pub use surface::{
     SubPointMethod, SurfaceMethod, SurfacePoint, TangentPoint, TangentPointCorrectionLocus,
-};
-pub use terminator::{
-    CurveMethod, EllipsoidTerminator, TerminatorCorrectionLocus, TerminatorMethod, TerminatorType,
 };
 
 /// Target shape for angular separation calculations and searches.

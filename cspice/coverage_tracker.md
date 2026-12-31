@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **141** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **443** are unimplemented, and **50** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **142** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **443** are unimplemented, and **49** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -311,16 +311,16 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`edterm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/edterm_c.html) | Implemented — [`ObservationOps::ellipsoid_terminator`](src/observation/terminator.rs#L148) |
+| [`edterm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/edterm_c.html) | Implemented — [`ObservationOps::ellipsoid_terminator`](src/observation/curves.rs#L164) |
 | [`illum_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illum_c.html) | Unplanned — deprecated in favour of `ilumin_c` |
 | [`illumf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illumf_c.html) | Implemented — [`ObservationOps::illumination_angles_with_flags`](src/observation/illumination.rs#L92) |
 | [`illumg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illumg_c.html) | Implemented — [`ObservationOps::illumination_angles`](src/observation/illumination.rs#L43) |
 | [`ilumin_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ilumin_c.html) | Unplanned — equivalent to `illumg_c` with `"SUN"` as the illumination source |
 | [`latsrf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsrf_c.html) | Implemented — [`ObservationOps::surface_points`](src/observation/surface.rs#L295) |
-| [`limbpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/limbpt_c.html) | Unplanned — `limbpt_c` is currently unsafe in N0067 because it can write past the output buffers. |
-| [`lspcn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lspcn_c.html) | Implemented — [`ObservationOps::solar_longitude`](src/observation/mod.rs#L127) |
-| [`occult_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/occult_c.html) | Implemented — [`ObservationOps::occultation`](src/observation/mod.rs#L207) |
-| [`phaseq_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/phaseq_c.html) | Implemented — [`ObservationOps::phase_angle`](src/observation/mod.rs#L147) |
+| [`limbpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/limbpt_c.html) | Implemented (unsafe) — [`ObservationOps::limb_points`](src/observation/curves.rs#L280) — N0067 can write past the output buffers if the total across all cuts exceeds `max_points`. |
+| [`lspcn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lspcn_c.html) | Implemented — [`ObservationOps::solar_longitude`](src/observation/mod.rs#L128) |
+| [`occult_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/occult_c.html) | Implemented — [`ObservationOps::occultation`](src/observation/mod.rs#L208) |
+| [`phaseq_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/phaseq_c.html) | Implemented — [`ObservationOps::phase_angle`](src/observation/mod.rs#L148) |
 | [`sincpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sincpt_c.html) | Implemented — [`ObservationOps::surface_intercept`](src/observation/surface.rs#L203) |
 | [`srfnrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfnrm_c.html) | Implemented — [`ObservationOps::surface_normals`](src/observation/surface.rs#L329) |
 | [`srfxpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfxpt_c.html) | Unplanned — deprecated in favour of `sincpt_c` |
@@ -329,8 +329,8 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`subslr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subslr_c.html) | Implemented — [`ObservationOps::sub_solar_point`](src/observation/surface.rs#L170) |
 | [`subsol_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subsol_c.html) | Unplanned — deprecated in favour of `subslr_c` |
 | [`tangpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tangpt_c.html) | Implemented — [`ObservationOps::tangent_point`](src/observation/surface.rs#L243) |
-| [`termpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/termpt_c.html) | Implemented — [`ObservationOps::terminator_points`](src/observation/terminator.rs#L197) |
-| [`trgsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trgsep_c.html) | Implemented — [`ObservationOps::target_separation`](src/observation/mod.rs#L173) |
+| [`termpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/termpt_c.html) | Implemented — [`ObservationOps::terminator_points`](src/observation/curves.rs#L213) |
+| [`trgsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trgsep_c.html) | Implemented — [`ObservationOps::target_separation`](src/observation/mod.rs#L174) |
 
 ## GF — Geometry Finder
 

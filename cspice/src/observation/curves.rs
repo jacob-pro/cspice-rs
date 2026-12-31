@@ -9,8 +9,28 @@ use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::time::Et;
 use crate::vector::Vector3D;
 use crate::{AberrationCorrection, Error};
-use cspice_sys::{edterm_c, termpt_c, SpiceDouble, SpiceInt};
+use cspice_sys::{edterm_c, limbpt_c, termpt_c, SpiceDouble, SpiceInt};
 use std::ffi::{CStr, CString};
+
+/// Limb or terminator curve construction method and target surface.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CurveMethod(CString);
+
+impl CurveMethod {
+    /// Find points of tangency on the target surface.
+    pub fn tangent(surface: SurfaceMethod) -> Self {
+        Self(prefixed(c"TANGENT", surface.as_c_str()))
+    }
+
+    /// Use the reference ellipsoid to guide the search. Requires the center correction locus.
+    pub fn guided(surface: SurfaceMethod) -> Self {
+        Self(prefixed(c"GUIDED", surface.as_c_str()))
+    }
+}
+
+fn prefixed(prefix: &CStr, method: &CStr) -> CString {
+    CString::new([prefix.to_bytes(), b"/", method.to_bytes()].concat()).unwrap()
+}
 
 /// Boundary of total shadow (umbral) or full illumination (penumbral).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -25,22 +45,6 @@ impl TerminatorType {
             Self::Umbral => c"UMBRAL",
             Self::Penumbral => c"PENUMBRAL",
         }
-    }
-}
-
-/// Terminator curve construction method and target surface.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CurveMethod(CString);
-
-impl CurveMethod {
-    /// Find points of tangency on the target surface.
-    pub fn tangent(surface: SurfaceMethod) -> Self {
-        Self(prefixed(c"TANGENT", surface.as_c_str()))
-    }
-
-    /// Use the reference ellipsoid to guide the search. Requires the center correction locus.
-    pub fn guided(surface: SurfaceMethod) -> Self {
-        Self(prefixed(c"GUIDED", surface.as_c_str()))
     }
 }
 
@@ -70,8 +74,20 @@ impl TerminatorMethod {
     }
 }
 
-fn prefixed(prefix: &CStr, method: &CStr) -> CString {
-    CString::new([prefix.to_bytes(), b"/", method.to_bytes()].concat()).unwrap()
+/// Location at which to evaluate aberration corrections for limb points.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum LimbCorrectionLocus {
+    Center,
+    EllipsoidLimb,
+}
+
+impl LimbCorrectionLocus {
+    pub(crate) fn as_c_str(&self) -> &'static CStr {
+        match self {
+            Self::Center => c"CENTER",
+            Self::EllipsoidLimb => c"ELLIPSOID LIMB",
+        }
+    }
 }
 
 /// Location at which to evaluate aberration corrections for terminator points.
@@ -218,6 +234,72 @@ impl ObservationOps {
             termpt_c(
                 method.0.as_spice_ptr(),
                 illuminating_body.into_spice_str()?.as_spice_ptr(),
+                target.into_spice_str()?.as_spice_ptr(),
+                et.value,
+                fixed_frame.into_spice_str()?.as_spice_ptr(),
+                aberration_correction.as_c_str().as_spice_ptr(),
+                correction_locus.as_c_str().as_spice_ptr(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
+                reference_vector.as_mut_ptr(),
+                roll_step,
+                ncuts,
+                search_step,
+                solution_tolerance,
+                maxn,
+                output.counts.as_mut_ptr(),
+                Rectangular::slice_mut_ptr(&mut output.points),
+                output.epochs.as_mut_ptr(),
+                Vector3D::slice_mut_ptr(&mut output.vectors),
+            );
+        }
+        get_last_error()?;
+        Ok(output.into_cuts())
+    }
+
+    /// Find limb points grouped by cutting half-plane, including empty cuts.
+    ///
+    /// The target-fixed reference vector defines the first cut about the observer-target axis.
+    /// Roll step, DSK search step and solution tolerance are in radians.
+    ///
+    /// # Safety
+    /// The caller must ensure that `max_points` is at least `cuts` and covers the
+    /// **total** number of points across all cuts. For ellipsoids and guided DSK
+    /// searches, `max_points = cuts` suffices. Tangent DSK searches can return
+    /// multiple points per cut. Only use them with a known upper bound.
+    ///
+    /// N0067 checks each cut against the original capacity without subtracting
+    /// earlier points. An undersized buffer can cause an out-of-bounds write
+    /// and undefined behavior before CSPICE returns.
+    ///
+    /// # Panics
+    /// Panics if either count exceeds `SpiceInt::MAX / 3` or the complete
+    /// method exceeds 500 bytes.
+    ///
+    /// See [limbpt_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/limbpt_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub unsafe fn limb_points(
+        &self,
+        method: &CurveMethod,
+        target: impl TryIntoSpiceStr,
+        et: Et,
+        fixed_frame: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        correction_locus: LimbCorrectionLocus,
+        observing_body: impl TryIntoSpiceStr,
+        mut reference_vector: Vector3D,
+        roll_step: SpiceDouble,
+        cuts: usize,
+        search_step: SpiceDouble,
+        solution_tolerance: SpiceDouble,
+        max_points: usize,
+    ) -> Result<Vec<Vec<SurfacePoint>>, Error> {
+        check_method_len(method.0.as_bytes().len()).expect("limb method exceeds 500 bytes");
+        let ncuts = point_count(cuts);
+        let maxn = point_count(max_points);
+        let mut output = CurveBuffers::new(cuts, max_points);
+        unsafe {
+            limbpt_c(
+                method.0.as_spice_ptr(),
                 target.into_spice_str()?.as_spice_ptr(),
                 et.value,
                 fixed_frame.into_spice_str()?.as_spice_ptr(),
@@ -405,5 +487,65 @@ mod tests {
             error.as_spice_error().unwrap().short_message,
             "SPICE(INVALIDCOUNT)"
         );
+    }
+
+    #[test]
+    fn earth_limb_cuts() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        // SAFETY: An ellipsoid yields one point per cut, and four slots cover four cuts.
+        let cuts = unsafe {
+            spice.observation().limb_points(
+                &CurveMethod::tangent(SurfaceMethod::ELLIPSOID),
+                "EARTH",
+                Et::new(0.0),
+                "IAU_EARTH",
+                AberrationCorrection::LT,
+                LimbCorrectionLocus::EllipsoidLimb,
+                "MOON",
+                NORTH,
+                FRAC_PI_2,
+                4,
+                4.0,
+                1e-12,
+                4,
+            )?
+        };
+        assert_eq!(cuts.len(), 4);
+        assert!(cuts.iter().all(|cut| cut.len() == 1));
+        assert_that!(
+            cuts[0][0].target_epoch.value,
+            near(-1.34234145638782, 1e-10)
+        );
+        assert_that!(cuts[1][0].point.y, near(-3491.87036593736, 1e-6));
+        assert_that!(cuts[2][0].surface_vector[0], near(-211797.008679736, 1e-6));
+        Ok(())
+    }
+
+    #[test]
+    fn bennu_guided_limb_preserves_empty_cuts() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
+        let surface = SurfaceMethod::dsk(Dsk::ALL);
+        // SAFETY: Guided DSK returns at most one point per cut, and we allocate eight slots for four cuts.
+        let cuts = unsafe {
+            spice.observation().limb_points(
+                &CurveMethod::guided(surface),
+                "BENNU",
+                et,
+                "IAU_BENNU",
+                AberrationCorrection::NONE,
+                LimbCorrectionLocus::Center,
+                "EARTH",
+                NORTH,
+                FRAC_PI_2,
+                4,
+                4.0,
+                1e-12,
+                8,
+            )?
+        };
+        assert_eq!(cuts.iter().map(Vec::len).collect::<Vec<_>>(), [0, 1, 1, 0]);
+        assert_that!(cuts[1][0].point.x, near(0.26067352773342, 1e-6));
+        Ok(())
     }
 }
