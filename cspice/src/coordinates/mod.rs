@@ -1,4 +1,5 @@
 //! Functions for converting between different types of coordinates.
+use crate::common::SpiceArray;
 use cspice_sys::SpiceDouble;
 use derive_more::Constructor;
 use std::marker::PhantomData;
@@ -26,6 +27,9 @@ pub struct Rectangular {
     pub z: SpiceDouble,
 }
 
+// SAFETY: Three consecutive doubles in Cartesian order.
+unsafe impl SpiceArray<3> for Rectangular {}
+
 impl Rectangular {
     pub(crate) fn from_array([x, y, z]: [SpiceDouble; 3]) -> Self {
         Self::new(x, y, z)
@@ -51,6 +55,17 @@ pub struct RaDec {
     pub ra: SpiceDouble,
     pub dec: SpiceDouble,
 }
+
+/// Planetocentric longitude and latitude in radians, without a radius.
+#[repr(C)]
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct LongitudeLatitude {
+    pub longitude: SpiceDouble,
+    pub latitude: SpiceDouble,
+}
+
+// SAFETY: Two consecutive doubles in longitude, latitude order.
+unsafe impl SpiceArray<2> for LongitudeLatitude {}
 
 /// Latitudinal coordinates.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]

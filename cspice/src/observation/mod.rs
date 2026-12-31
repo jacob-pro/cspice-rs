@@ -10,6 +10,11 @@ use std::ffi::{CStr, CString};
 use std::fmt::Write;
 use std::marker::PhantomData;
 
+mod surface;
+pub use surface::{
+    SubPointMethod, SurfaceMethod, SurfacePoint, TangentPoint, TangentPointCorrectionLocus,
+};
+
 /// Target shape for angular separation calculations and searches.
 #[derive(Copy, Clone, Debug)]
 pub enum Shape {
