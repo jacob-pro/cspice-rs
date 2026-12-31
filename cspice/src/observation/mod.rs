@@ -12,10 +12,14 @@ use std::marker::PhantomData;
 
 mod illumination;
 mod surface;
+mod terminator;
 
 pub use illumination::{Illumination, IlluminationWithFlags};
 pub use surface::{
     SubPointMethod, SurfaceMethod, SurfacePoint, TangentPoint, TangentPointCorrectionLocus,
+};
+pub use terminator::{
+    CurveMethod, EllipsoidTerminator, TerminatorCorrectionLocus, TerminatorMethod, TerminatorType,
 };
 
 /// Target shape for angular separation calculations and searches.

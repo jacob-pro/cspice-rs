@@ -12,7 +12,7 @@ use cspice_sys::{
 use std::borrow::Cow;
 use std::ffi::{CStr, CString};
 
-/// Target surface for intercepts, surface positions, normals and illumination.
+/// Target surface for observation geometry calculations.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurfaceMethod(Cow<'static, CStr>);
 
@@ -118,7 +118,7 @@ pub struct TangentPoint {
 }
 
 // N0067 indexes three-component arrays using signed SpiceInt offsets.
-fn point_count(len: usize) -> SpiceInt {
+pub(super) fn point_count(len: usize) -> SpiceInt {
     assert!(
         len <= (SpiceInt::MAX / 3) as usize,
         "too many surface points"
