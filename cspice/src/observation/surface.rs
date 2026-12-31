@@ -12,7 +12,7 @@ use cspice_sys::{
 use std::borrow::Cow;
 use std::ffi::{CStr, CString};
 
-/// Target surface for intercepts, surface positions and normals.
+/// Target surface for intercepts, surface positions, normals and illumination.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurfaceMethod(Cow<'static, CStr>);
 

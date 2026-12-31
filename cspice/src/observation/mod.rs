@@ -10,7 +10,10 @@ use std::ffi::{CStr, CString};
 use std::fmt::Write;
 use std::marker::PhantomData;
 
+mod illumination;
 mod surface;
+
+pub use illumination::{Illumination, IlluminationWithFlags};
 pub use surface::{
     SubPointMethod, SurfaceMethod, SurfacePoint, TangentPoint, TangentPointCorrectionLocus,
 };
