@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **126** have public Rust wrappers, **10** are exposed as Rust constants, **6** are used only by internal error handlers, **475** are unimplemented, and **34** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **127** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **463** are unimplemented, and **44** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -727,24 +727,24 @@ The crate keeps CSPICE cells internal. `Set` uses an integer cell to store IDs, 
 
 | C function | Status |
 | --- | --- |
-| [`chkin_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/chkin_c.html) | Unimplemented |
-| [`chkout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/chkout_c.html) | Unimplemented |
-| [`erract_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/erract_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L92) |
-| [`errch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errch_c.html) | Unimplemented |
-| [`errdev_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdev_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L92) |
-| [`errdp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdp_c.html) | Unimplemented |
-| [`errint_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errint_c.html) | Unimplemented |
-| [`errprt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errprt_c.html) | Unimplemented |
-| [`failed_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/failed_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
-| [`getmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/getmsg_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
-| [`qcktrc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/qcktrc_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
-| [`reset_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reset_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L45) |
-| [`return_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/return_c.html) | Unimplemented |
-| [`setmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/setmsg_c.html) | Unimplemented |
-| [`sigerr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sigerr_c.html) | Unimplemented |
-| [`trcdep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcdep_c.html) | Unimplemented |
-| [`trcnam_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcnam_c.html) | Unimplemented |
-| [`trcoff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcoff_c.html) | Unimplemented |
+| [`chkin_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/chkin_c.html) | Unplanned — use Rust error handling instead |
+| [`chkout_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/chkout_c.html) | Unplanned — use Rust error handling instead  |
+| [`erract_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/erract_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L105) |
+| [`errch_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errch_c.html) | Unplanned — use Rust formatting instead|
+| [`errdev_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdev_c.html) | Implemented (internal) — [`error::configure_error_handling`](src/error.rs#L105) |
+| [`errdp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errdp_c.html) | Unplanned — use Rust formatting instead|
+| [`errint_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errint_c.html) | Unplanned — use Rust formatting instead|
+| [`errprt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/errprt_c.html) | Unplanned — the wrapper suppresses CSPICE diagnostic output |
+| [`failed_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/failed_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L51) |
+| [`getmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/getmsg_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L51) |
+| [`qcktrc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/qcktrc_c.html) | Unplanned — `trcdep_c` and `trcnam_c` provide individual traceback frames for `SpiceError::traceback` |
+| [`reset_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/reset_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L51) |
+| [`return_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/return_c.html) | Unplanned — `failed_c` provides the same check in `RETURN` mode |
+| [`setmsg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/setmsg_c.html) | Unplanned — use Rust error types for custom messages |
+| [`sigerr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sigerr_c.html) | Unplanned — use `Result` to propagate application errors |
+| [`trcdep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcdep_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L51) |
+| [`trcnam_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcnam_c.html) | Implemented (internal) — [`error::get_last_error`](src/error.rs#L51) |
+| [`trcoff_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcoff_c.html) | Implemented — [`CSpice::disable_tracing`](src/error.rs#L121) |
 
 ## DAF — Double Precision Array Files
 

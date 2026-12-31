@@ -1,9 +1,10 @@
 //! Functions relating to error handling.
 use crate::common::{as_bool, SET};
 use crate::string::{c_str_from_buffer, CStrExt};
+use crate::CSpice;
 use cspice_sys::{
-    erract_c, errdev_c, failed_c, getmsg_c, qcktrc_c, reset_c, SpiceInt, SPICE_ERROR_LMSGLN,
-    SPICE_ERROR_SMSGLN, SPICE_ERROR_TRCLEN, SPICE_ERROR_XMSGLN,
+    erract_c, errdev_c, failed_c, getmsg_c, reset_c, trcdep_c, trcnam_c, trcoff_c, SpiceInt,
+    SPICE_ERROR_LMSGLN, SPICE_ERROR_MODLEN, SPICE_ERROR_SMSGLN, SPICE_ERROR_XMSGLN,
 };
 use thiserror::Error;
 
@@ -30,12 +31,17 @@ impl Error {
 
 /// An error that occurred in SPICE.
 #[derive(Debug, Clone, Error)]
-#[error("{short_message}\n\n{explanation}\n\n{long_message}\n\nTraceback:\n{traceback}")]
+#[error(
+    "{short_message}\n\n{explanation}\n\n{long_message}{}{}",
+    if .traceback.is_empty() { "" } else { "\n\nTraceback:\n" },
+    .traceback.join(" --> ")
+)]
 pub struct SpiceError {
     pub short_message: String,
     pub explanation: String,
     pub long_message: String,
-    pub traceback: String,
+    /// CSPICE routine names, ordered from the outermost call to the innermost.
+    pub traceback: Vec<String>,
 }
 
 /// Tests, retrieves, and resets the last error if it is present. Otherwise returns Ok.
@@ -67,8 +73,15 @@ pub(crate) fn get_last_error() -> Result<(), SpiceError> {
             long_message.len() as SpiceInt,
             long_message.as_mut_ptr(),
         );
-        let mut traceback = [0; SPICE_ERROR_TRCLEN as usize];
-        qcktrc_c(traceback.len() as SpiceInt, traceback.as_mut_ptr());
+        let mut depth = 0;
+        trcdep_c(&mut depth);
+        let traceback = (0..depth)
+            .map(|index| {
+                let mut name = [0; SPICE_ERROR_MODLEN as usize];
+                trcnam_c(index, name.len() as SpiceInt, name.as_mut_ptr());
+                c_str_from_buffer(&name).to_string_lossy().into_owned()
+            })
+            .collect();
 
         // Reset last error
         reset_c();
@@ -83,7 +96,7 @@ pub(crate) fn get_last_error() -> Result<(), SpiceError> {
             long_message: c_str_from_buffer(&long_message)
                 .to_string_lossy()
                 .into_owned(),
-            traceback: c_str_from_buffer(&traceback).to_string_lossy().into_owned(),
+            traceback,
         })
     }
 }
@@ -97,11 +110,35 @@ pub(crate) fn configure_error_handling() {
     get_last_error().unwrap();
 }
 
+impl CSpice<'_> {
+    /// Permanently disables CSPICE traceback collection for the entire process.
+    ///
+    /// Tracing is enabled by default. Disabling it can improve performance, but
+    /// dropping this handle cannot restore it. Subsequent errors retain their
+    /// messages and have an empty [`SpiceError::traceback`].
+    ///
+    /// See [trcoff_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trcoff_c.html).
+    pub fn disable_tracing(&self) {
+        unsafe { trcoff_c() };
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::common::GET;
-    use crate::CSpice;
+
+    #[test]
+    fn captures_traceback() -> Result<(), Error> {
+        let spice = CSpice::acquire();
+        let error = spice.kernels().furnish("NON_EXISTENT_FILE").unwrap_err();
+        let error = error.as_spice_error().unwrap();
+        assert_eq!(error.traceback, ["furnsh_c", "FURNSH", "ZZLDKER"]);
+        assert!(error
+            .to_string()
+            .ends_with("Traceback:\nfurnsh_c --> FURNSH --> ZZLDKER"));
+        Ok(())
+    }
 
     #[test]
     fn error_defaults() -> Result<(), SpiceError> {
