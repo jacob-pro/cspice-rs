@@ -1,5 +1,6 @@
-//! Geometry Finder functions.
+//! Searches for scalar quantities satisfying a numerical relationship.
 
+use super::{check_workspace, GfOps, RelationalOperator, SubObserverMethod};
 use crate::coordinates::CoordinateComponent;
 use crate::error::get_last_error;
 use crate::observation::SeparationShape;
@@ -10,62 +11,6 @@ use crate::{AberrationCorrection, Error};
 use cspice_sys::{
     gfposc_c, gfsep_c, gfsntc_c, gfsubc_c, SpiceDouble, SpiceInt, SPICE_GF_NWMAX, SPICE_GF_NWSEP,
 };
-use std::ffi::CStr;
-use std::marker::PhantomData;
-
-#[derive(Copy, Clone, Debug)]
-pub enum RelationalOperator {
-    GT,
-    EQ,
-    LT,
-    AbsMax,
-    AbsMin,
-    LocalMax,
-    LocalMin,
-}
-
-impl RelationalOperator {
-    pub(crate) fn as_c_str(&self) -> &'static CStr {
-        match self {
-            Self::GT => c">",
-            Self::EQ => c"=",
-            Self::LT => c"<",
-            Self::AbsMax => c"ABSMAX",
-            Self::AbsMin => c"ABSMIN",
-            Self::LocalMax => c"LOCMAX",
-            Self::LocalMin => c"LOCMIN",
-        }
-    }
-}
-
-/// Method for locating the sub-observer point on a target ellipsoid.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum SubObserverMethod {
-    /// The point on the ellipsoid nearest to the observer.
-    NearPointEllipsoid,
-    /// The intersection of the ellipsoid with the observer-to-center ray.
-    InterceptEllipsoid,
-}
-
-impl SubObserverMethod {
-    pub(crate) fn as_c_str(&self) -> &'static CStr {
-        match self {
-            Self::NearPointEllipsoid => c"NEAR POINT: ELLIPSOID",
-            Self::InterceptEllipsoid => c"INTERCEPT: ELLIPSOID",
-        }
-    }
-}
-
-// N0067 stores two endpoints per interval and uses a SpiceInt byte count for allocation.
-fn check_workspace(intervals: SpiceInt, windows: u32) {
-    let max_endpoints = SpiceInt::MAX
-        / (windows as SpiceInt * size_of::<SpiceDouble>() as SpiceInt)
-        - cspice_sys::SPICE_CELL_CTRLSZ as SpiceInt;
-    assert!(intervals <= max_endpoints / 2, "search workspace too large");
-}
-
-/// Geometry Finder operations available through [`crate::CSpice::gf`].
-pub struct GfOps(pub(crate) PhantomData<*mut ()>);
 
 impl GfOps {
     /// Determine time intervals when the angular separation between the position vectors of two target
@@ -262,14 +207,6 @@ mod tests {
     use crate::tests::cspice_with_test_kernels;
     use crate::time::Et;
     use googletest::prelude::{assert_that, near};
-
-    #[test]
-    fn workspace_limits() {
-        for (windows, limit) in [(SPICE_GF_NWSEP, 26_843_542), (SPICE_GF_NWMAX, 8_947_845)] {
-            check_workspace(limit, windows);
-            assert!(std::panic::catch_unwind(|| check_workspace(limit + 1, windows)).is_err());
-        }
-    }
 
     #[test]
     fn sun_moon_separation_search() -> Result<(), Error> {
