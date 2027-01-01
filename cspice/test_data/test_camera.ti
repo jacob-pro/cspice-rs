@@ -1,0 +1,15 @@
+KPL/IK
+
+Synthetic camera pointing along the positive X axis of the rotating Earth.
+
+\begindata
+NAIF_BODY_NAME += ( 'TEST_CAMERA' )
+NAIF_BODY_CODE += ( -999001 )
+INS-999001_FOV_FRAME       = 'IAU_EARTH'
+INS-999001_FOV_SHAPE       = 'CIRCLE'
+INS-999001_BORESIGHT       = ( 1 0 0 )
+INS-999001_FOV_CLASS_SPEC  = 'ANGLES'
+INS-999001_FOV_REF_VECTOR  = ( 0 1 0 )
+INS-999001_FOV_REF_ANGLE   = 30
+INS-999001_FOV_ANGLE_UNITS = 'DEGREES'
+\begintext

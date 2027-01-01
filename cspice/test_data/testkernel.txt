@@ -8,5 +8,6 @@ KERNELS_TO_LOAD=(
     'test_data/orx_shape_v01.tf',
     'test_data/bennu_v17.tpc',
     'test_data/bennu_g_12600mm_alt_obj_0000n00000_v021.bds',
+    'test_data/test_camera.ti',
 )
 \begintext

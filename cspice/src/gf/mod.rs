@@ -9,7 +9,7 @@ use std::marker::PhantomData;
 mod boolean;
 mod scalar;
 
-pub use boolean::OccultationType;
+pub use boolean::{FovTargetShape, OccultationType, RayAberrationCorrection};
 pub use scalar::IlluminationAngle;
 
 /// Default GF convergence tolerance in TDB seconds (`SPICE_GF_CNVTOL` in SpiceGF.h).
