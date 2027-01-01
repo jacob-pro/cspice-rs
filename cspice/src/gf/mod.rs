@@ -9,6 +9,9 @@ use std::marker::PhantomData;
 mod boolean;
 mod scalar;
 
+pub use boolean::OccultationType;
+pub use scalar::IlluminationAngle;
+
 /// Default GF convergence tolerance in TDB seconds (`SPICE_GF_CNVTOL` in SpiceGF.h).
 pub const DEFAULT_CONVERGENCE_TOLERANCE: SpiceDouble = cspice_sys::SPICE_GF_CNVTOL;
 

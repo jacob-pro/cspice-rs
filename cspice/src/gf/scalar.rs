@@ -1,7 +1,7 @@
 //! Searches for scalar quantities satisfying a numerical relationship.
 
 use super::{check_workspace, GfOps, RelationalOperator, SubObserverMethod};
-use crate::coordinates::CoordinateComponent;
+use crate::coordinates::{CoordinateComponent, Rectangular};
 use crate::error::get_last_error;
 use crate::observation::SeparationShape;
 use crate::string::{CStrExt, TryIntoSpiceStr};
@@ -9,9 +9,32 @@ use crate::vector::Vector3D;
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
 use cspice_sys::{
-    gfdist_c, gfpa_c, gfposc_c, gfrr_c, gfsep_c, gfsntc_c, gfsubc_c, SpiceDouble, SpiceInt,
-    SPICE_GF_NWDIST, SPICE_GF_NWMAX, SPICE_GF_NWPA, SPICE_GF_NWRR, SPICE_GF_NWSEP,
+    gfdist_c, gfilum_c, gfpa_c, gfposc_c, gfrr_c, gfsep_c, gfsntc_c, gfsubc_c, SpiceDouble,
+    SpiceInt, SPICE_GF_NWDIST, SPICE_GF_NWILUM, SPICE_GF_NWMAX, SPICE_GF_NWPA, SPICE_GF_NWRR,
+    SPICE_GF_NWSEP,
 };
+use std::ffi::CStr;
+
+/// Angle measured at a point on the target surface.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum IlluminationAngle {
+    /// Angle between the directions to the source and the observer.
+    Phase,
+    /// Angle between the outward surface normal and the direction to the source.
+    Incidence,
+    /// Angle between the outward surface normal and the direction to the observer.
+    Emission,
+}
+
+impl IlluminationAngle {
+    pub(crate) fn as_c_str(&self) -> &'static CStr {
+        match self {
+            Self::Phase => c"PHASE",
+            Self::Incidence => c"INCIDENCE",
+            Self::Emission => c"EMISSION",
+        }
+    }
+}
 
 impl GfOps {
     /// Search for times when the distance between the target and observer
@@ -121,6 +144,55 @@ impl GfOps {
                 illuminating_body.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
+                relational_operator.as_c_str().as_spice_ptr(),
+                refval,
+                adjust,
+                step_size,
+                intervals,
+                confine.as_mut_cell(),
+                output.as_mut_cell(),
+            );
+        }
+        get_last_error().map_err(Error::Spice)
+    }
+
+    /// Search for times when an illumination angle at a fixed point on the target
+    /// ellipsoid satisfies a numerical relationship.
+    ///
+    /// Supply `point` in kilometres relative to the target center in `fixed_frame`.
+    /// Use radians for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// `intervals` sizes the workspace independently of the output window capacity.
+    ///
+    /// See [gfilum_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfilum_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn illumination_angle_search(
+        &self,
+        angle: IlluminationAngle,
+        target: impl TryIntoSpiceStr,
+        illuminating_body: impl TryIntoSpiceStr,
+        fixed_frame: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        point: Rectangular,
+        relational_operator: RelationalOperator,
+        refval: SpiceDouble,
+        adjust: SpiceDouble,
+        step_size: SpiceDouble,
+        intervals: SpiceInt,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<(), Error> {
+        check_workspace(intervals, SPICE_GF_NWILUM);
+        unsafe {
+            gfilum_c(
+                c"ELLIPSOID".as_spice_ptr(),
+                angle.as_c_str().as_spice_ptr(),
+                target.into_spice_str()?.as_spice_ptr(),
+                illuminating_body.into_spice_str()?.as_spice_ptr(),
+                fixed_frame.into_spice_str()?.as_spice_ptr(),
+                aberration_correction.as_c_str().as_spice_ptr(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
+                point.into_array().as_mut_ptr(),
                 relational_operator.as_c_str().as_spice_ptr(),
                 refval,
                 adjust,
@@ -323,10 +395,54 @@ impl GfOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::coordinates::{Latitudinal, LatitudinalState, RaDec, Rectangular};
+    use crate::coordinates::{Latitudinal, LatitudinalState, RaDec};
+    use crate::observation::SurfaceMethod;
     use crate::tests::cspice_with_test_kernels;
     use crate::time::Et;
     use googletest::prelude::{assert_that, near};
+
+    #[test]
+    fn illumination_angles_at_j2000() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let point = Rectangular::new(0.0, 6378.1366, 0.0);
+        let angles = spice.observation().illumination_angles(
+            &SurfaceMethod::ELLIPSOID,
+            "EARTH",
+            "SUN",
+            Et::new(0.0),
+            "IAU_EARTH",
+            AberrationCorrection::NONE,
+            "MOON",
+            point,
+        )?;
+        let mut confine = spice.windows().from_intervals(&[[-600.0, 600.0]])?;
+        for (angle, reference) in [
+            (IlluminationAngle::Phase, angles.phase),
+            (IlluminationAngle::Incidence, angles.incidence),
+            (IlluminationAngle::Emission, angles.emission),
+        ] {
+            let mut result = Window::new(10);
+            spice.gf().illumination_angle_search(
+                angle,
+                "EARTH",
+                "SUN",
+                "IAU_EARTH",
+                AberrationCorrection::NONE,
+                "MOON",
+                point,
+                RelationalOperator::EQ,
+                reference,
+                0.0,
+                60.0,
+                100,
+                &mut confine,
+                &mut result,
+            )?;
+            assert_eq!(result.cardinality(), 1);
+            assert_that!(result.as_slice()[0][0], near(0.0, 1e-6));
+        }
+        Ok(())
+    }
 
     #[test]
     fn lunar_distance_search() -> Result<(), Error> {

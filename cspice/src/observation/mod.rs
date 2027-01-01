@@ -96,6 +96,7 @@ impl OccultationShape {
     }
 
     pub(crate) fn as_c_str(&self) -> &CStr {
+        assert_method_len(&self.0, 500);
         &self.0
     }
 }
@@ -211,8 +212,6 @@ impl ObservationOps {
         observing_body: impl TryIntoSpiceStr,
         et: Et,
     ) -> Result<Occultation, Error> {
-        assert_method_len(shape1.as_c_str(), 500);
-        assert_method_len(shape2.as_c_str(), 500);
         let mut code = 0;
         unsafe {
             occult_c(
