@@ -1,7 +1,7 @@
 //! Geometry Finder searches with user-defined conditions and quantities.
 
 use super::callbacks::{self, Callbacks};
-use super::{check_workspace, GfOps, RelationalOperator};
+use super::{check_workspace, GfOps, Relation};
 use crate::string::CStrExt;
 use crate::time::Et;
 use crate::window::Window;
@@ -102,15 +102,14 @@ impl GfOps {
         &self,
         quantity: impl Fn(Et) -> Result<SpiceDouble, Error>,
         decreasing: Decreasing<'_>,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
         check_workspace(intervals, SPICE_GF_NWMAX);
+        let (relate, refval, adjust) = relation.spice_args();
         if let Decreasing::Numerical(dt) = decreasing {
             check_dt(dt);
         }
@@ -123,7 +122,7 @@ impl GfOps {
                 gfuds_c(
                     Some(callbacks::scalar),
                     Some(callbacks::predicate),
-                    relational_operator.as_c_str().as_spice_ptr(),
+                    relate.as_spice_ptr(),
                     refval,
                     adjust,
                     step_size,
@@ -224,6 +223,36 @@ mod tests {
     }
 
     #[test]
+    fn scalar_relations() -> Result<(), Error> {
+        let spice = CSpice::acquire();
+        let mut confine = spice.windows().from_interval([-3.0, 3.0])?;
+        let mut output = Window::new(2);
+        for (relation, sign, expected) in [
+            (Relation::LessThan(4.0), 1.0, [-2.0, 2.0]),
+            (Relation::GreaterThan(-4.0), -1.0, [-2.0, 2.0]),
+            (Relation::AbsMin { adjust: 1.0 }, 1.0, [-1.0, 1.0]),
+            (Relation::AbsMax { adjust: 1.0 }, -1.0, [-1.0, 1.0]),
+            (Relation::LocalMin, 1.0, [0.0, 0.0]),
+            (Relation::LocalMax, -1.0, [0.0, 0.0]),
+        ] {
+            spice.gf().user_defined_scalar_search(
+                |et| Ok(sign * et.value.powi(2)),
+                Decreasing::Numerical(0.1),
+                relation,
+                0.5,
+                100,
+                &mut confine,
+                &mut output,
+            )?;
+            assert_eq!(output.cardinality(), 1, "{relation:?}");
+            let [start, end] = output.as_slice()[0];
+            assert_that!(start, near(expected[0], 1e-6));
+            assert_that!(end, near(expected[1], 1e-6));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn user_defined_searches_agree() -> Result<(), Error> {
         let spice = CSpice::acquire();
         let mut confine = spice.windows().from_interval([-10.0, 10.0])?;
@@ -249,9 +278,7 @@ mod tests {
             spice.gf().user_defined_scalar_search(
                 |et| Ok(square(et)),
                 decreasing,
-                RelationalOperator::EQ,
-                4.0,
-                0.0,
+                Relation::EqualTo(4.0),
                 0.5,
                 100,
                 &mut confine,

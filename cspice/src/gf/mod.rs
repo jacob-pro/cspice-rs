@@ -32,27 +32,37 @@ pub use user_defined::Decreasing;
 /// Default GF convergence tolerance in TDB seconds (`SPICE_GF_CNVTOL` in SpiceGF.h).
 pub const DEFAULT_CONVERGENCE_TOLERANCE: SpiceDouble = cspice_sys::SPICE_GF_CNVTOL;
 
-#[derive(Copy, Clone, Debug)]
-pub enum RelationalOperator {
-    GT,
-    EQ,
-    LT,
-    AbsMax,
-    AbsMin,
+/// Relationship to test in a scalar Geometry Finder search.
+///
+/// Reference values and adjustments use the same units as the quantity.
+/// For absolute extrema, `adjust` must be non-negative. Use zero to find the extremum itself.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub enum Relation {
+    GreaterThan(SpiceDouble),
+    EqualTo(SpiceDouble),
+    LessThan(SpiceDouble),
+    /// Find values within `adjust` of the absolute maximum.
+    AbsMax {
+        adjust: SpiceDouble,
+    },
+    /// Find values within `adjust` of the absolute minimum.
+    AbsMin {
+        adjust: SpiceDouble,
+    },
     LocalMax,
     LocalMin,
 }
 
-impl RelationalOperator {
-    pub(crate) fn as_c_str(&self) -> &'static CStr {
+impl Relation {
+    fn spice_args(self) -> (&'static CStr, SpiceDouble, SpiceDouble) {
         match self {
-            Self::GT => c">",
-            Self::EQ => c"=",
-            Self::LT => c"<",
-            Self::AbsMax => c"ABSMAX",
-            Self::AbsMin => c"ABSMIN",
-            Self::LocalMax => c"LOCMAX",
-            Self::LocalMin => c"LOCMIN",
+            Self::GreaterThan(value) => (c">", value, 0.0),
+            Self::EqualTo(value) => (c"=", value, 0.0),
+            Self::LessThan(value) => (c"<", value, 0.0),
+            Self::AbsMax { adjust } => (c"ABSMAX", 0.0, adjust),
+            Self::AbsMin { adjust } => (c"ABSMIN", 0.0, adjust),
+            Self::LocalMax => (c"LOCMAX", 0.0, 0.0),
+            Self::LocalMin => (c"LOCMIN", 0.0, 0.0),
         }
     }
 }

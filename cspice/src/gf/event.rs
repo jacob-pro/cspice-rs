@@ -2,7 +2,7 @@
 
 use super::callbacks;
 use super::{
-    check_workspace, GfOps, IlluminationAngle, RelationalOperator, SearchOptions, SearchOutcome,
+    check_workspace, GfOps, IlluminationAngle, Relation, SearchOptions, SearchOutcome,
     SubObserverMethod,
 };
 use crate::coordinates::{CoordinateComponent, Rectangular};
@@ -192,7 +192,7 @@ impl GfOps {
     ///
     /// ```
     /// use cspice::{AberrationCorrection, CSpice, Error, window::Window};
-    /// use cspice::gf::{GeometricQuantity, RelationalOperator, SearchInterrupt, SearchOptions, SearchOutcome};
+    /// use cspice::gf::{GeometricQuantity, Relation, SearchInterrupt, SearchOptions, SearchOutcome};
     ///
     /// let spice = CSpice::acquire();
     /// spice.kernels().furnish("test_data/de432s.bsp")?;
@@ -204,8 +204,8 @@ impl GfOps {
     /// // A UI or worker thread can call interrupt() on a clone during the search.
     /// let outcome = spice.gf().event_search(
     ///     GeometricQuantity::Distance { target: "MOON" },
-    ///     AberrationCorrection::NONE, "EARTH", RelationalOperator::LT,
-    ///     384_400.0, 0.0, &options, 100, &mut confine, &mut output,
+    ///     AberrationCorrection::NONE, "EARTH", Relation::LessThan(384_400.0),
+    ///     &options, 100, &mut confine, &mut output,
     /// )?;
     /// match outcome {
     ///     SearchOutcome::Completed => println!("{:?}", output.as_slice()),
@@ -219,15 +219,14 @@ impl GfOps {
         quantity: GeometricQuantity<impl TryIntoSpiceStr>,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         options: &SearchOptions<'_>,
         intervals: SpiceInt,
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<SearchOutcome, Error> {
         check_workspace(intervals, SPICE_GF_NWMAX);
+        let (relate, refval, adjust) = relation.spice_args();
         let mut params = Parameters {
             names: [[0; WIDTH]; COUNT],
             values: [[0; WIDTH]; COUNT],
@@ -251,7 +250,7 @@ impl GfOps {
                     params.doubles.as_mut_ptr(),
                     [0; COUNT].as_mut_ptr(),
                     [0; COUNT].as_mut_ptr(),
-                    relational_operator.as_c_str().as_spice_ptr(),
+                    relate.as_spice_ptr(),
                     refval,
                     options.tolerance,
                     adjust,
@@ -398,9 +397,7 @@ mod tests {
                 quantity,
                 correction,
                 observer,
-                RelationalOperator::EQ,
-                reference,
-                0.0,
+                Relation::EqualTo(reference),
                 &SearchOptions::new(60.0),
                 100,
                 &mut confine,
@@ -441,9 +438,7 @@ mod tests {
                 GeometricQuantity::Distance { target: "MOON" },
                 AberrationCorrection::NONE,
                 "EARTH",
-                RelationalOperator::EQ,
-                384_400.0,
-                0.0,
+                Relation::EqualTo(384_400.0),
                 &options,
                 100,
                 &mut confine,

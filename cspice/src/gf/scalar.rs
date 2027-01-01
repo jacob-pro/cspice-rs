@@ -1,6 +1,6 @@
 //! Searches for scalar quantities satisfying a numerical relationship.
 
-use super::{check_workspace, GfOps, RelationalOperator, SubObserverMethod};
+use super::{check_workspace, GfOps, Relation, SubObserverMethod};
 use crate::coordinates::{CoordinateComponent, Rectangular};
 use crate::error::get_last_error;
 use crate::observation::SeparationShape;
@@ -40,7 +40,7 @@ impl GfOps {
     /// Search for times when the distance between the target and observer
     /// satisfies a numerical relationship.
     ///
-    /// Use kilometres for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// Use kilometres for `relation`, and TDB seconds for `step_size`.
     /// `intervals` sizes the workspace independently of the output window capacity.
     ///
     /// See [gfdist_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfdist_c.html).
@@ -50,9 +50,7 @@ impl GfOps {
         target: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -60,12 +58,13 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWDIST);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfdist_c(
                 target.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -80,7 +79,7 @@ impl GfOps {
     /// Search for times when the rate of change of target-observer distance
     /// satisfies a numerical relationship.
     ///
-    /// Use kilometres per second for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// Use kilometres per second for `relation`, and TDB seconds for `step_size`.
     /// `intervals` sizes the workspace independently of the output window capacity.
     ///
     /// See [gfrr_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrr_c.html).
@@ -90,9 +89,7 @@ impl GfOps {
         target: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -100,12 +97,13 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWRR);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfrr_c(
                 target.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -120,7 +118,7 @@ impl GfOps {
     /// Search for times when the angle at the target between the illuminating body and observer
     /// satisfies a numerical relationship.
     ///
-    /// Use radians for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// Use radians for `relation`, and TDB seconds for `step_size`.
     /// `intervals` sizes the workspace independently of the output window capacity.
     ///
     /// See [gfpa_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfpa_c.html).
@@ -131,9 +129,7 @@ impl GfOps {
         illuminating_body: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -141,13 +137,14 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWPA);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfpa_c(
                 target.into_spice_str()?.as_spice_ptr(),
                 illuminating_body.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -163,7 +160,7 @@ impl GfOps {
     /// ellipsoid satisfies a numerical relationship.
     ///
     /// Supply `point` in kilometres relative to the target center in `fixed_frame`.
-    /// Use radians for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// Use radians for `relation`, and TDB seconds for `step_size`.
     /// `intervals` sizes the workspace independently of the output window capacity.
     ///
     /// See [gfilum_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfilum_c.html).
@@ -177,9 +174,7 @@ impl GfOps {
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
         point: Rectangular,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -187,6 +182,7 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWILUM);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfilum_c(
                 c"ELLIPSOID".as_spice_ptr(),
@@ -197,7 +193,7 @@ impl GfOps {
                 aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
                 point.into_array().as_mut_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -212,6 +208,8 @@ impl GfOps {
     /// Determine time intervals when the angular separation between the position vectors of two target
     /// bodies relative to an observer satisfies a numerical relationship.
     ///
+    /// Use radians for `relation` and TDB seconds for `step_size`.
+    ///
     /// See [gfsep_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html)
     #[allow(clippy::too_many_arguments)]
     pub fn separation_search(
@@ -224,9 +222,7 @@ impl GfOps {
         frame2: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -234,6 +230,7 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWSEP);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfsep_c(
                 body1.into_spice_str()?.as_spice_ptr(),
@@ -244,7 +241,7 @@ impl GfOps {
                 frame2.into_spice_str()?.as_spice_ptr(),
                 aberration_correction.as_c_str().as_spice_ptr(),
                 observing_body.into_spice_str()?.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -271,9 +268,7 @@ impl GfOps {
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
         coordinate: CoordinateComponent,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -281,6 +276,7 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWMAX);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfposc_c(
                 target.into_spice_str()?.as_spice_ptr(),
@@ -289,7 +285,7 @@ impl GfOps {
                 observing_body.into_spice_str()?.as_spice_ptr(),
                 coordinate.system.as_spice_ptr(),
                 coordinate.component.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -317,9 +313,7 @@ impl GfOps {
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
         coordinate: CoordinateComponent,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -327,6 +321,7 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWMAX);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfsubc_c(
                 target.into_spice_str()?.as_spice_ptr(),
@@ -336,7 +331,7 @@ impl GfOps {
                 observing_body.into_spice_str()?.as_spice_ptr(),
                 coordinate.system.as_spice_ptr(),
                 coordinate.component.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -366,9 +361,7 @@ impl GfOps {
         direction_frame: impl TryIntoSpiceStr,
         mut direction: Vector3D,
         coordinate: CoordinateComponent,
-        relational_operator: RelationalOperator,
-        refval: SpiceDouble,
-        adjust: SpiceDouble,
+        relation: Relation,
         step_size: SpiceDouble,
         intervals: SpiceInt,
         confine: &mut Window,
@@ -376,6 +369,7 @@ impl GfOps {
     ) -> Result<(), Error> {
         super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWMAX);
+        let (relate, refval, adjust) = relation.spice_args();
         unsafe {
             gfsntc_c(
                 target.into_spice_str()?.as_spice_ptr(),
@@ -387,7 +381,7 @@ impl GfOps {
                 direction.as_mut_ptr(),
                 coordinate.system.as_spice_ptr(),
                 coordinate.component.as_spice_ptr(),
-                relational_operator.as_c_str().as_spice_ptr(),
+                relate.as_spice_ptr(),
                 refval,
                 adjust,
                 step_size,
@@ -438,9 +432,7 @@ mod tests {
                 AberrationCorrection::NONE,
                 "MOON",
                 point,
-                RelationalOperator::EQ,
-                reference,
-                0.0,
+                Relation::EqualTo(reference),
                 60.0,
                 100,
                 &mut confine,
@@ -461,9 +453,7 @@ mod tests {
             "MOON",
             AberrationCorrection::NONE,
             "EARTH",
-            RelationalOperator::EQ,
-            384_400.0,
-            0.0,
+            Relation::EqualTo(384_400.0),
             3600.0,
             100,
             &mut confine,
@@ -493,9 +483,7 @@ mod tests {
             "MOON",
             AberrationCorrection::NONE,
             "EARTH",
-            RelationalOperator::EQ,
-            0.0,
-            0.0,
+            Relation::EqualTo(0.0),
             3600.0,
             100,
             &mut confine,
@@ -524,9 +512,7 @@ mod tests {
             "SUN",
             AberrationCorrection::NONE,
             "EARTH",
-            RelationalOperator::EQ,
-            std::f64::consts::FRAC_PI_2,
-            0.0,
+            Relation::EqualTo(std::f64::consts::FRAC_PI_2),
             3600.0,
             100,
             &mut confine,
@@ -561,9 +547,7 @@ mod tests {
             "J2000",
             AberrationCorrection::NONE,
             "EARTH",
-            RelationalOperator::EQ,
-            right_angle,
-            0.0,
+            Relation::EqualTo(right_angle),
             3600.0,
             100,
             &mut confine,
@@ -595,9 +579,7 @@ mod tests {
             AberrationCorrection::NONE,
             "EARTH",
             RaDec::DEC,
-            RelationalOperator::EQ,
-            0.0,
-            0.0,
+            Relation::EqualTo(0.0),
             3600.0,
             100,
             &mut confine,
@@ -636,9 +618,7 @@ mod tests {
                 AberrationCorrection::NONE,
                 "MOON",
                 Rectangular::X,
-                RelationalOperator::EQ,
-                0.0,
-                0.0,
+                Relation::EqualTo(0.0),
                 1800.0,
                 100,
                 &mut confine,
@@ -689,9 +669,7 @@ mod tests {
             "J2000",
             earth.into(),
             Latitudinal::LATITUDE,
-            RelationalOperator::EQ,
-            latitude,
-            0.0,
+            Relation::EqualTo(latitude),
             60.0,
             100,
             &mut confine,
