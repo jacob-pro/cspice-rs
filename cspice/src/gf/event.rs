@@ -2,8 +2,7 @@
 
 use super::callbacks;
 use super::{
-    check_workspace, GfOps, IlluminationAngle, Relation, SearchOptions, SearchOutcome,
-    SubObserverMethod,
+    check_workspace, GfOps, IlluminationAngle, Relation, SearchOptions, SubObserverMethod,
 };
 use crate::coordinates::{CoordinateComponent, Rectangular};
 use crate::observation::SeparationShape;
@@ -80,6 +79,15 @@ struct Parameters {
 }
 
 impl Parameters {
+    fn new() -> Self {
+        Self {
+            names: [[0; WIDTH]; COUNT],
+            values: [[0; WIDTH]; COUNT],
+            count: 0,
+            doubles: [0.0; COUNT],
+        }
+    }
+
     fn add(&mut self, name: &str, value: impl TryIntoSpiceStr) -> Result<(), Error> {
         let value = value.into_spice_str()?;
         let bytes = value.to_bytes();
@@ -192,24 +200,24 @@ impl GfOps {
     ///
     /// ```
     /// use cspice::{AberrationCorrection, CSpice, Error, window::Window};
-    /// use cspice::gf::{GeometricQuantity, Relation, SearchInterrupt, SearchOptions, SearchOutcome};
+    /// use cspice::gf::{GeometricQuantity, Relation, SearchInterrupt, SearchOptions};
     ///
     /// let spice = CSpice::acquire();
     /// spice.kernels().furnish("test_data/de432s.bsp")?;
     /// let mut confine = spice.windows().from_interval([0.0, 28.0 * 86400.0])?;
     /// let mut output = Window::new(10);
-    /// let interrupt = SearchInterrupt::default();
+    /// let interrupt = SearchInterrupt::new();
     /// let mut options = SearchOptions::new(3600.0);
     /// options.interrupt = Some(&interrupt);
     /// // A UI or worker thread can call interrupt() on a clone during the search.
-    /// let outcome = spice.gf().event_search(
+    /// match spice.gf().event_search(
     ///     GeometricQuantity::Distance { target: "MOON" },
     ///     AberrationCorrection::NONE, "EARTH", Relation::LessThan(384_400.0),
     ///     &options, 100, &mut confine, &mut output,
-    /// )?;
-    /// match outcome {
-    ///     SearchOutcome::Completed => println!("{:?}", output.as_slice()),
-    ///     SearchOutcome::Interrupted => interrupt.clear(),
+    /// ) {
+    ///     Ok(()) => println!("{:?}", output.as_slice()),
+    ///     Err(Error::Interrupted) => interrupt.clear(),
+    ///     Err(error) => return Err(error),
     /// }
     /// # Ok::<(), Error>(())
     /// ```
@@ -224,15 +232,10 @@ impl GfOps {
         intervals: SpiceInt,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         check_workspace(intervals, SPICE_GF_NWMAX);
         let (relate, refval, adjust) = relation.spice_args();
-        let mut params = Parameters {
-            names: [[0; WIDTH]; COUNT],
-            values: [[0; WIDTH]; COUNT],
-            count: 0,
-            doubles: [0.0; COUNT],
-        };
+        let mut params = Parameters::new();
         let name = params.define(quantity)?;
         params.add("OBSERVER", observing_body)?;
         params.add("ABCORR", aberration_correction.as_c_str())?;
@@ -393,7 +396,7 @@ mod tests {
                 latitude,
             ),
         ] {
-            let outcome = spice.gf().event_search(
+            spice.gf().event_search(
                 quantity,
                 correction,
                 observer,
@@ -403,7 +406,6 @@ mod tests {
                 &mut confine,
                 &mut output,
             )?;
-            assert_eq!(outcome, SearchOutcome::Completed);
             assert_eq!(output.cardinality(), 1, "{quantity:?}");
             assert_that!(output.as_slice()[0][0], near(0.0, 1e-5));
         }
@@ -415,7 +417,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let mut confine = spice.windows().from_interval([0.0, 28.0 * 86400.0])?;
         let mut output = Window::new(10);
-        let interrupt = SearchInterrupt::default();
+        let interrupt = SearchInterrupt::new();
         let mut options = SearchOptions::new(3600.0);
         let refined = Cell::new(false);
         let refine = |a: Et, b: Et, _, _| {
@@ -433,8 +435,8 @@ mod tests {
             SearchProgress::Finished => finished.set(true),
         };
         options.progress = Some(&progress);
-        for expected in [SearchOutcome::Completed, SearchOutcome::Interrupted] {
-            let outcome = spice.gf().event_search(
+        let mut search = |output: &mut Window| {
+            spice.gf().event_search(
                 GeometricQuantity::Distance { target: "MOON" },
                 AberrationCorrection::NONE,
                 "EARTH",
@@ -442,17 +444,16 @@ mod tests {
                 &options,
                 100,
                 &mut confine,
-                &mut output,
-            )?;
-            assert_eq!(outcome, expected);
-            if outcome == SearchOutcome::Completed {
-                assert_eq!(output.cardinality(), 2);
-                assert!(started.get() && updated.get() && finished.get() && refined.get());
-                interrupt.interrupt();
-            } else {
-                assert!(output.is_empty());
-            }
-        }
+                output,
+            )
+        };
+        search(&mut output)?;
+        assert_eq!(output.cardinality(), 2);
+        assert!(started.get() && updated.get() && finished.get() && refined.get());
+
+        interrupt.interrupt();
+        assert!(matches!(search(&mut output), Err(Error::Interrupted)));
+        assert!(output.is_empty());
         Ok(())
     }
 }

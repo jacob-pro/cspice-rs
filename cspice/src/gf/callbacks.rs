@@ -26,6 +26,11 @@ use std::sync::Arc;
 pub struct SearchInterrupt(Arc<AtomicBool>);
 
 impl SearchInterrupt {
+    /// Create a new interrupt flag in the cleared state.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
     /// Set the interrupt flag. CSPICE checks it at the next poll.
     pub fn interrupt(&self) {
         self.0.store(true, Ordering::Relaxed);
@@ -40,15 +45,6 @@ impl SearchInterrupt {
     pub fn clear(&self) {
         self.0.store(false, Ordering::Relaxed);
     }
-}
-
-/// Outcome of an interruptible Geometry Finder search.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SearchOutcome {
-    /// The search finished normally.
-    Completed,
-    /// CSPICE observed an interrupt request. The output window has been cleared.
-    Interrupted,
 }
 
 /// Progress notifications from CSPICE. A search can make several passes over
@@ -90,14 +86,14 @@ pub type Refinement<'a> = dyn Fn(Et, Et, bool, bool) -> Result<Et, Error> + 'a;
 ///
 /// ```
 /// use cspice::gf::{RayAberrationCorrection, SearchInterrupt,
-///                  SearchOptions, SearchOutcome, SearchProgress};
+///                  SearchOptions, SearchProgress};
 /// use cspice::{CSpice, Error, vector::Vector3D, window::Window};
 ///
 /// let spice = CSpice::acquire();
 /// spice.kernels().furnish("test_data/testkernel.txt")?;
 /// let mut confine = spice.windows().from_interval([0.0, 86400.0])?;
 /// let mut output = Window::new(10);
-/// let handle = SearchInterrupt::default();
+/// let handle = SearchInterrupt::new();
 /// let progress = |event| {
 ///     if let SearchProgress::Update { current, .. } = event {
 ///         if current.value >= 3600.0 {
@@ -111,8 +107,8 @@ pub type Refinement<'a> = dyn Fn(Et, Et, bool, bool) -> Result<Et, Error> + 'a;
 /// let outcome = spice.gf().ray_in_fov_event_search(
 ///     "TEST_CAMERA", Vector3D([1.0, 0.0, 0.0]), "J2000",
 ///     RayAberrationCorrection::NONE, "EARTH", &options, &mut confine, &mut output,
-/// )?;
-/// assert_eq!(outcome, SearchOutcome::Interrupted);
+/// );
+/// assert!(matches!(outcome, Err(Error::Interrupted)));
 /// assert!(output.is_empty());
 /// handle.clear();
 /// # Ok::<(), Error>(())
@@ -128,7 +124,8 @@ pub struct SearchOptions<'a> {
     /// Receive progress notifications for each pass. An interrupted pass may
     /// return without a final notification.
     pub progress: Option<&'a dyn Fn(SearchProgress)>,
-    /// Poll this flag during the search. Clear it before reuse after interruption.
+    /// If CSPICE observes this flag, the search clears the output window and
+    /// returns [`Error::Interrupted`]. Clear the flag before reusing it.
     pub interrupt: Option<&'a SearchInterrupt>,
 }
 
@@ -384,7 +381,7 @@ impl GfOps {
         options: &SearchOptions<'_>,
         output: &mut Window,
         search: impl FnOnce(&mut Window) -> Result<(), Error>,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         let interrupted = Cell::new(false);
         let callbacks = Callbacks::Advanced {
             options,
@@ -399,9 +396,9 @@ impl GfOps {
         })?;
         if interrupted.get() {
             WindowOps(PhantomData).clear(output);
-            Ok(SearchOutcome::Interrupted)
+            Err(Error::Interrupted)
         } else {
-            Ok(SearchOutcome::Completed)
+            Ok(())
         }
     }
 }
@@ -419,7 +416,7 @@ mod tests {
         step: &dyn Fn(Et) -> Result<SpiceDouble, Error>,
         interrupt: &SearchInterrupt,
         output: &mut Window,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         let mut confine = spice.windows().from_interval([0.0, 86400.0])?;
         let mut options = SearchOptions::with_step(SearchStep::Variable(step));
         options.interrupt = Some(interrupt);
@@ -438,7 +435,7 @@ mod tests {
     #[test]
     fn interrupt_from_another_thread_and_reuse() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
-        let interrupt = SearchInterrupt::default();
+        let interrupt = SearchInterrupt::new();
         let mut output = spice.windows().from_interval([0.0, 1.0])?;
         let step = |_: Et| {
             if !interrupt.is_interrupted() {
@@ -449,10 +446,10 @@ mod tests {
             }
             Ok(600.0)
         };
-        assert_eq!(
-            search(&spice, &step, &interrupt, &mut output)?,
-            SearchOutcome::Interrupted
-        );
+        assert!(matches!(
+            search(&spice, &step, &interrupt, &mut output),
+            Err(Error::Interrupted)
+        ));
         assert!(interrupt.is_interrupted());
         assert!(output.is_empty());
 
@@ -463,10 +460,7 @@ mod tests {
                 .position_transform("J2000", "IAU_EARTH", et)?;
             Ok(600.0)
         };
-        assert_eq!(
-            search(&spice, &step, &interrupt, &mut output)?,
-            SearchOutcome::Completed
-        );
+        search(&spice, &step, &interrupt, &mut output)?;
         assert_eq!(output.cardinality(), 1);
         Ok(())
     }
@@ -474,7 +468,7 @@ mod tests {
     #[test]
     fn nested_search_panics_and_releases_callback_state() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
-        let interrupt = SearchInterrupt::default();
+        let interrupt = SearchInterrupt::new();
         let mut output = Window::new(2);
         let step = |_: Et| {
             spice.gf().ray_in_fov_search(
@@ -497,10 +491,7 @@ mod tests {
             panic.downcast_ref::<&str>(),
             Some(&"cannot start a Geometry Finder search inside a search callback")
         );
-        assert_eq!(
-            search(&spice, &|_| Ok(600.0), &interrupt, &mut output)?,
-            SearchOutcome::Completed
-        );
+        search(&spice, &|_| Ok(600.0), &interrupt, &mut output)?;
         Ok(())
     }
 
@@ -513,13 +504,8 @@ mod tests {
                 .position_transform("J2000", "UNKNOWN_FRAME", et)?;
             Ok(600.0)
         };
-        let error = search(
-            &spice,
-            &step,
-            &SearchInterrupt::default(),
-            &mut Window::new(2),
-        )
-        .unwrap_err();
+        let error =
+            search(&spice, &step, &SearchInterrupt::new(), &mut Window::new(2)).unwrap_err();
         let Error::Spice(error) = error else {
             panic!("expected a CSPICE error");
         };
@@ -531,17 +517,14 @@ mod tests {
     #[test]
     fn panic_resumes_after_cspice_returns() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
-        let interrupt = SearchInterrupt::default();
+        let interrupt = SearchInterrupt::new();
         let mut output = Window::new(2);
         let panic = catch_unwind(AssertUnwindSafe(|| {
             search(&spice, &|_| panic!("step failed"), &interrupt, &mut output)
         }))
         .unwrap_err();
         assert_eq!(panic.downcast_ref::<&str>(), Some(&"step failed"));
-        assert_eq!(
-            search(&spice, &|_| Ok(600.0), &interrupt, &mut output)?,
-            SearchOutcome::Completed
-        );
+        search(&spice, &|_| Ok(600.0), &interrupt, &mut output)?;
         Ok(())
     }
 }

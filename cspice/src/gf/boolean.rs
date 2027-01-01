@@ -1,7 +1,7 @@
 //! Searches for intervals during which a geometric condition is true.
 
 use super::callbacks;
-use super::{GfOps, SearchOptions, SearchOutcome};
+use super::{GfOps, SearchOptions};
 use crate::error::get_last_error;
 use crate::observation::OccultationShape;
 use crate::string::{CStrExt, TryIntoSpiceStr};
@@ -205,7 +205,7 @@ impl GfOps {
         options: &SearchOptions<'_>,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         self.run_search(options, output, |output| {
             unsafe {
                 gfocce_c(
@@ -251,7 +251,7 @@ impl GfOps {
         options: &SearchOptions<'_>,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         self.fov_event_search(
             instrument,
             c"RAY",
@@ -283,7 +283,7 @@ impl GfOps {
         options: &SearchOptions<'_>,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         self.fov_event_search(
             instrument,
             target_shape.as_c_str(),
@@ -311,7 +311,7 @@ impl GfOps {
         options: &SearchOptions<'_>,
         confine: &mut Window,
         output: &mut Window,
-    ) -> Result<SearchOutcome, Error> {
+    ) -> Result<(), Error> {
         self.run_search(options, output, |output| {
             unsafe {
                 gffove_c(
@@ -396,7 +396,7 @@ mod tests {
             )?;
             assert_eq!(result.cardinality(), 1);
             let mut advanced = Window::new(2);
-            let outcome = spice.gf().target_in_fov_event_search(
+            spice.gf().target_in_fov_event_search(
                 "TEST_CAMERA",
                 c"MOON",
                 shape,
@@ -407,7 +407,6 @@ mod tests {
                 &mut confine,
                 &mut advanced,
             )?;
-            assert_eq!(outcome, SearchOutcome::Completed);
             assert_eq!(advanced.cardinality(), 1);
             for (actual, expected) in advanced.as_slice()[0].into_iter().zip(result.as_slice()[0]) {
                 assert_that!(actual, near(expected, 1e-6));
@@ -460,7 +459,7 @@ mod tests {
         assert_eq!(result.cardinality(), 1);
         let [start, end] = result.as_slice()[0];
         let mut advanced = Window::new(10);
-        let outcome = spice.gf().occultation_event_search(
+        spice.gf().occultation_event_search(
             OccultationType::Partial,
             "MOON",
             &OccultationShape::ELLIPSOID,
@@ -474,7 +473,6 @@ mod tests {
             &mut confine,
             &mut advanced,
         )?;
-        assert_eq!(outcome, SearchOutcome::Completed);
         assert_eq!(advanced.cardinality(), 1);
         assert_that!(advanced.as_slice()[0][0], near(start, 1e-6));
         assert_that!(advanced.as_slice()[0][1], near(end, 1e-6));

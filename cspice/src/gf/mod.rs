@@ -22,9 +22,7 @@ mod scalar;
 mod user_defined;
 
 pub use boolean::{FovTargetShape, OccultationType, RayAberrationCorrection};
-pub use callbacks::{
-    Refinement, SearchInterrupt, SearchOptions, SearchOutcome, SearchProgress, SearchStep,
-};
+pub use callbacks::{Refinement, SearchInterrupt, SearchOptions, SearchProgress, SearchStep};
 pub use event::{CoordinateVector, GeometricQuantity};
 pub use scalar::IlluminationAngle;
 pub use user_defined::Decreasing;

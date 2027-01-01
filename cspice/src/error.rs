@@ -17,14 +17,17 @@ pub enum Error {
     /// A Rust string contained a NUL byte.
     #[error(transparent)]
     Nul(#[from] std::ffi::NulError),
+    /// A Geometry Finder search observed an interrupt request.
+    #[error("Operation was interrupted")]
+    Interrupted,
 }
 
 impl Error {
-    /// Returns the CSPICE diagnostics, or `None` for an input conversion error.
+    /// Returns the diagnostics if CSPICE reported a failure.
     pub fn as_spice_error(&self) -> Option<&SpiceError> {
         match self {
             Self::Spice(error) => Some(error),
-            Self::Nul(_) => None,
+            _ => None,
         }
     }
 }
