@@ -2,6 +2,7 @@
 
 use crate::coordinates::CoordinateComponent;
 use crate::error::get_last_error;
+use crate::observation::SeparationShape;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::vector::Vector3D;
 use crate::window::Window;
@@ -11,21 +12,6 @@ use cspice_sys::{
 };
 use std::ffi::CStr;
 use std::marker::PhantomData;
-
-#[derive(Copy, Clone, Debug)]
-pub enum Shape {
-    Sphere,
-    Point,
-}
-
-impl Shape {
-    pub(crate) fn as_c_str(&self) -> &'static CStr {
-        match self {
-            Self::Sphere => c"SPHERE",
-            Self::Point => c"POINT",
-        }
-    }
-}
 
 #[derive(Copy, Clone, Debug)]
 pub enum RelationalOperator {
@@ -90,10 +76,10 @@ impl GfOps {
     pub fn separation_search(
         &self,
         body1: impl TryIntoSpiceStr,
-        shape1: Shape,
+        shape1: SeparationShape,
         frame1: impl TryIntoSpiceStr,
         body2: impl TryIntoSpiceStr,
-        shape2: Shape,
+        shape2: SeparationShape,
         frame2: impl TryIntoSpiceStr,
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
@@ -293,10 +279,10 @@ mod tests {
         let right_angle = std::f64::consts::FRAC_PI_2;
         spice.gf().separation_search(
             "SUN",
-            Shape::Point,
+            SeparationShape::Point,
             "J2000",
             "MOON",
-            Shape::Point,
+            SeparationShape::Point,
             "J2000",
             AberrationCorrection::NONE,
             "EARTH",

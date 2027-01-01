@@ -1,14 +1,19 @@
 //! Functions for working with 3D Vectors.
 //!
 //! See [Performing simple operations on 3D vectors](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/info/mostused.html#U)
+use crate::common::SpiceArray;
 use crate::coordinates::Rectangular;
 use cspice_sys::{vsep_c, SpiceDouble};
 use derive_more::{Deref, DerefMut, From, Into};
 use std::marker::PhantomData;
 
 /// A 3D vector
+#[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default, PartialEq, From, Into, Deref, DerefMut)]
 pub struct Vector3D(pub [SpiceDouble; 3]);
+
+// SAFETY: Transparent wrapper around three doubles.
+unsafe impl SpiceArray<3> for Vector3D {}
 
 /// Vector operations available through [`crate::CSpice::vectors`].
 pub struct VectorOps(pub(crate) PhantomData<*mut ()>);

@@ -11,3 +11,4 @@
 - This crate is still pre-1.0 - breaking changes are acceptable - the goal is to develop the best API.
 - Unit tests can use `let spice = cspice_with_test_kernels()`
 - Use nested functions for single-use private helpers that extract associated constants from generic types.
+- Don't add `# Panics` documentation for simple overflow protection.

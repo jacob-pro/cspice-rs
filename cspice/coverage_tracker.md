@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **127** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **463** are unimplemented, and **44** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **142** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **443** are unimplemented, and **49** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -311,26 +311,26 @@ Each function appears under its primary subsystem. C names link to NAIF document
 
 | C function | Status |
 | --- | --- |
-| [`edterm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/edterm_c.html) | Unimplemented |
-| [`illum_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illum_c.html) | Unimplemented |
-| [`illumf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illumf_c.html) | Unimplemented |
-| [`illumg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illumg_c.html) | Unimplemented |
-| [`ilumin_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ilumin_c.html) | Unimplemented |
-| [`latsrf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsrf_c.html) | Unimplemented |
-| [`limbpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/limbpt_c.html) | Unimplemented |
-| [`lspcn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lspcn_c.html) | Unimplemented |
-| [`occult_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/occult_c.html) | Unimplemented |
-| [`phaseq_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/phaseq_c.html) | Unimplemented |
-| [`sincpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sincpt_c.html) | Unimplemented |
-| [`srfnrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfnrm_c.html) | Unimplemented |
-| [`srfxpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfxpt_c.html) | Unimplemented |
-| [`subpnt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subpnt_c.html) | Unimplemented |
-| [`subpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subpt_c.html) | Unimplemented |
-| [`subslr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subslr_c.html) | Unimplemented |
-| [`subsol_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subsol_c.html) | Unimplemented |
-| [`tangpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tangpt_c.html) | Unimplemented |
-| [`termpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/termpt_c.html) | Unimplemented |
-| [`trgsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trgsep_c.html) | Unimplemented |
+| [`edterm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/edterm_c.html) | Implemented — [`ObservationOps::ellipsoid_terminator`](src/observation/curves.rs#L148) |
+| [`illum_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illum_c.html) | Unplanned — deprecated in favour of `ilumin_c` |
+| [`illumf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illumf_c.html) | Implemented — [`ObservationOps::illumination_angles_with_flags`](src/observation/illumination.rs#L92) |
+| [`illumg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/illumg_c.html) | Implemented — [`ObservationOps::illumination_angles`](src/observation/illumination.rs#L43) |
+| [`ilumin_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/ilumin_c.html) | Unplanned — equivalent to `illumg_c` with `"SUN"` as the illumination source |
+| [`latsrf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsrf_c.html) | Implemented — [`ObservationOps::surface_points`](src/observation/surface.rs#L287) |
+| [`limbpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/limbpt_c.html) | Implemented (unsafe) — [`ObservationOps::limb_points`](src/observation/curves.rs#L257) — N0067 can write past the output buffers if the total across all cuts exceeds `max_points`. |
+| [`lspcn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/lspcn_c.html) | Implemented — [`ObservationOps::solar_longitude`](src/observation/mod.rs#L124) |
+| [`occult_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/occult_c.html) | Implemented — [`ObservationOps::occultation`](src/observation/mod.rs#L204) |
+| [`phaseq_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/phaseq_c.html) | Implemented — [`ObservationOps::phase_angle`](src/observation/mod.rs#L144) |
+| [`sincpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/sincpt_c.html) | Implemented — [`ObservationOps::surface_intercept`](src/observation/surface.rs#L198) |
+| [`srfnrm_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfnrm_c.html) | Implemented — [`ObservationOps::surface_normals`](src/observation/surface.rs#L318) |
+| [`srfxpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfxpt_c.html) | Unplanned — deprecated in favour of `sincpt_c` |
+| [`subpnt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subpnt_c.html) | Implemented — [`ObservationOps::sub_observer_point`](src/observation/surface.rs#L133) |
+| [`subpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subpt_c.html) | Unplanned — deprecated in favour of `subpnt_c` |
+| [`subslr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subslr_c.html) | Implemented — [`ObservationOps::sub_solar_point`](src/observation/surface.rs#L165) |
+| [`subsol_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subsol_c.html) | Unplanned — deprecated in favour of `subslr_c` |
+| [`tangpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/tangpt_c.html) | Implemented — [`ObservationOps::tangent_point`](src/observation/surface.rs#L238) |
+| [`termpt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/termpt_c.html) | Implemented — [`ObservationOps::terminator_points`](src/observation/curves.rs#L194) |
+| [`trgsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/trgsep_c.html) | Implemented — [`ObservationOps::target_separation`](src/observation/mod.rs#L170) |
 
 ## GF — Geometry Finder
 
@@ -346,19 +346,19 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | [`gfocce_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfocce_c.html) | Unimplemented |
 | [`gfoclt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfoclt_c.html) | Unimplemented |
 | [`gfpa_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfpa_c.html) | Unimplemented |
-| [`gfposc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfposc_c.html) | Implemented — [`GfOps::position_coordinate_search`](src/gf.rs#L139) |
+| [`gfposc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfposc_c.html) | Implemented — [`GfOps::position_coordinate_search`](src/gf.rs#L125) |
 | [`gfrefn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrefn_c.html) | Unimplemented |
 | [`gfrepf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepf_c.html) | Unimplemented |
 | [`gfrepi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepi_c.html) | Unimplemented |
 | [`gfrepu_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepu_c.html) | Unimplemented |
 | [`gfrfov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrfov_c.html) | Unimplemented |
 | [`gfrr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrr_c.html) | Unimplemented |
-| [`gfsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html) | Implemented — [`GfOps::separation_search`](src/gf.rs#L90) |
-| [`gfsntc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsntc_c.html) | Implemented — [`GfOps::surface_intercept_coordinate_search`](src/gf.rs#L230) |
+| [`gfsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html) | Implemented — [`GfOps::separation_search`](src/gf.rs#L76) |
+| [`gfsntc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsntc_c.html) | Implemented — [`GfOps::surface_intercept_coordinate_search`](src/gf.rs#L216) |
 | [`gfsstp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsstp_c.html) | Unimplemented |
 | [`gfstep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstep_c.html) | Unimplemented |
 | [`gfstol_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstol_c.html) | Unimplemented |
-| [`gfsubc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsubc_c.html) | Implemented — [`GfOps::sub_observer_coordinate_search`](src/gf.rs#L183) |
+| [`gfsubc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsubc_c.html) | Implemented — [`GfOps::sub_observer_coordinate_search`](src/gf.rs#L169) |
 | [`gftfov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gftfov_c.html) | Unimplemented |
 | [`gfudb_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfudb_c.html) | Unimplemented |
 | [`gfuds_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfuds_c.html) | Unimplemented |
@@ -508,7 +508,7 @@ Use `Set::as_slice()` to read the sorted, unique IDs and Rust collections to com
 | [`vrotv_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vrotv_c.html) | Unimplemented |
 | [`vscl_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vscl_c.html) | Unimplemented |
 | [`vsclg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vsclg_c.html) | Unimplemented |
-| [`vsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vsep_c.html) | Implemented — [`VectorOps::separation_angle`](src/vector.rs#L21) |
+| [`vsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vsep_c.html) | Implemented — [`VectorOps::separation_angle`](src/vector.rs#L26) |
 | [`vsepg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vsepg_c.html) | Unimplemented |
 | [`vsub_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vsub_c.html) | Unimplemented |
 | [`vsubg_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/vsubg_c.html) | Unimplemented |

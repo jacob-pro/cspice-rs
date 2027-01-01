@@ -2,8 +2,11 @@
 KERNELS_TO_LOAD=(
     'test_data/naif0012.tls',
     'test_data/de432s.bsp',
+    'test_data/bennu_refdrmc_v1.bsp',
     'test_data/moon_de440_250416.tf',
     'test_data/pck00011.tpc',
     'test_data/orx_shape_v01.tf',
+    'test_data/bennu_v17.tpc',
+    'test_data/bennu_g_12600mm_alt_obj_0000n00000_v021.bds',
 )
 \begintext
