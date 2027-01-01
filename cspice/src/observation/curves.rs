@@ -1,7 +1,4 @@
-use super::{
-    check_method_len, surface::point_count, MethodTooLong, ObservationOps, SurfaceMethod,
-    SurfacePoint,
-};
+use super::{surface::point_count, ObservationOps, SurfaceMethod, SurfacePoint};
 use crate::common::SpiceArray;
 use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
@@ -54,23 +51,13 @@ pub struct TerminatorMethod(CString);
 
 impl TerminatorMethod {
     /// Find the boundary of total shadow.
-    ///
-    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
-    pub fn umbral(curve: CurveMethod) -> Result<Self, MethodTooLong> {
-        Self::new(TerminatorType::Umbral, curve)
+    pub fn umbral(curve: CurveMethod) -> Self {
+        Self(prefixed(TerminatorType::Umbral.as_c_str(), &curve.0))
     }
 
     /// Find the boundary of full illumination.
-    ///
-    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
-    pub fn penumbral(curve: CurveMethod) -> Result<Self, MethodTooLong> {
-        Self::new(TerminatorType::Penumbral, curve)
-    }
-
-    fn new(kind: TerminatorType, curve: CurveMethod) -> Result<Self, MethodTooLong> {
-        let method = prefixed(kind.as_c_str(), &curve.0);
-        check_method_len(method.as_bytes().len())?;
-        Ok(Self(method))
+    pub fn penumbral(curve: CurveMethod) -> Self {
+        Self(prefixed(TerminatorType::Penumbral.as_c_str(), &curve.0))
     }
 }
 
@@ -156,9 +143,6 @@ impl CurveBuffers {
 impl ObservationOps {
     /// Sample an ellipsoid's terminator using evenly spaced tangencies on the light source.
     ///
-    /// # Panics
-    /// Panics if the point count exceeds `SpiceInt::MAX / 3`.
-    ///
     /// See [edterm_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/edterm_c.html).
     #[allow(clippy::too_many_arguments)]
     pub fn ellipsoid_terminator(
@@ -204,9 +188,6 @@ impl ObservationOps {
     /// The target-fixed reference vector defines the first cut about the source-target axis.
     /// Roll step, DSK search step and solution tolerance are in radians. `max_points`
     /// is the total capacity across all cuts and must be at least `cuts`.
-    ///
-    /// # Panics
-    /// Panics if either count exceeds `SpiceInt::MAX / 3`.
     ///
     /// See [termpt_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/termpt_c.html).
     #[allow(clippy::too_many_arguments)]
@@ -271,10 +252,6 @@ impl ObservationOps {
     /// earlier points. An undersized buffer can cause an out-of-bounds write
     /// and undefined behavior before CSPICE returns.
     ///
-    /// # Panics
-    /// Panics if either count exceeds `SpiceInt::MAX / 3` or the complete
-    /// method exceeds 500 bytes.
-    ///
     /// See [limbpt_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/limbpt_c.html).
     #[allow(clippy::too_many_arguments)]
     pub unsafe fn limb_points(
@@ -293,7 +270,6 @@ impl ObservationOps {
         solution_tolerance: SpiceDouble,
         max_points: usize,
     ) -> Result<Vec<Vec<SurfacePoint>>, Error> {
-        check_method_len(method.0.as_bytes().len()).expect("limb method exceeds 500 bytes");
         let ncuts = point_count(cuts);
         let maxn = point_count(max_points);
         let mut output = CurveBuffers::new(cuts, max_points);
@@ -326,12 +302,25 @@ impl ObservationOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::observation::Dsk;
+    use crate::observation::{Dsk, MethodTooLong};
     use crate::tests::cspice_with_test_kernels;
     use googletest::prelude::{assert_that, near};
     use std::f64::consts::FRAC_PI_2;
 
     const NORTH: Vector3D = Vector3D([0.0, 0.0, 1.0]);
+
+    #[test]
+    fn dsk_selection_reserves_the_longest_prefix() {
+        let mut ids = [100_000_000; 46];
+        ids[45] = 12_345;
+        let selection = Dsk::surfaces(&ids).unwrap();
+        let curve = CurveMethod::tangent(SurfaceMethod::dsk(selection));
+        let method = TerminatorMethod::penumbral(curve);
+        assert_eq!(method.0.as_bytes().len(), 500);
+
+        ids[45] = 123_456;
+        assert_eq!(Dsk::surfaces(&ids), Err(MethodTooLong));
+    }
 
     #[test]
     fn multiple_points_in_a_cut() {
@@ -374,7 +363,7 @@ mod tests {
     fn earth_terminator_cuts() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let cuts = spice.observation().terminator_points(
-            &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)).unwrap(),
+            &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)),
             "SUN",
             "EARTH",
             Et::new(0.0),
@@ -406,7 +395,7 @@ mod tests {
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
         let surface = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]).unwrap());
         let cuts = spice.observation().terminator_points(
-            &TerminatorMethod::penumbral(CurveMethod::guided(surface)).unwrap(),
+            &TerminatorMethod::penumbral(CurveMethod::guided(surface)),
             "SUN",
             "BENNU",
             et,
@@ -433,7 +422,7 @@ mod tests {
         let terminator = |ids: &[SpiceInt]| {
             let surface = SurfaceMethod::dsk(Dsk::surfaces(ids).unwrap());
             spice.observation().terminator_points(
-                &TerminatorMethod::umbral(CurveMethod::tangent(surface)).unwrap(),
+                &TerminatorMethod::umbral(CurveMethod::tangent(surface)),
                 "SUN",
                 "BENNU",
                 et,
@@ -467,7 +456,7 @@ mod tests {
         let error = spice
             .observation()
             .terminator_points(
-                &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)).unwrap(),
+                &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)),
                 "SUN",
                 "EARTH",
                 Et::new(0.0),

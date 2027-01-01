@@ -40,19 +40,12 @@ impl SeparationShape {
 }
 
 // N0067 stores occultation shapes and cached surface methods in 500-byte buffers.
-const MAX_METHOD_LEN: usize = 500;
+const MAX_DSK_LEN: usize = 500 - "PENUMBRAL/TANGENT/".len();
 
-/// A surface method exceeds CSPICE's 500-byte limit, including any prefixes.
+/// The formatted DSK selection leaves insufficient room for the longest method prefix.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("surface method exceeds the {MAX_METHOD_LEN}-byte CSPICE limit")]
+#[error("formatted DSK selection exceeds {MAX_DSK_LEN} bytes")]
 pub struct MethodTooLong;
-
-fn check_method_len(len: usize) -> Result<(), MethodTooLong> {
-    if len > MAX_METHOD_LEN {
-        return Err(MethodTooLong);
-    }
-    Ok(())
-}
 
 /// DSK surfaces to use for a target, without prioritization.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,7 +62,8 @@ impl Dsk {
     /// surfaces matching any listed ID and reports an error if none match
     /// or the list is empty. The selection is formatted once and owns its data.
     ///
-    /// Returns [MethodTooLong] if the formatted selection exceeds 500 bytes.
+    /// Returns [MethodTooLong] if the formatted selection exceeds 482 bytes.
+    /// This reserves 18 of CSPICE's 500 bytes for the longest prefix, `PENUMBRAL/TANGENT/`.
     pub fn surfaces(ids: &[SpiceInt]) -> Result<Self, MethodTooLong> {
         let mut method = String::from("DSK/UNPRIORITIZED/SURFACES=");
         for (i, id) in ids.iter().enumerate() {
@@ -77,7 +71,9 @@ impl Dsk {
                 method.push(',');
             }
             write!(method, "{id}").unwrap();
-            check_method_len(method.len())?;
+            if method.len() > MAX_DSK_LEN {
+                return Err(MethodTooLong);
+            }
         }
         Ok(Self(Cow::Owned(
             CString::new(method).expect("numeric surface IDs contain no NUL"),
@@ -251,30 +247,6 @@ mod tests {
     use super::*;
     use crate::tests::cspice_with_test_kernels;
     use googletest::prelude::{assert_that, near};
-
-    #[test]
-    fn dsk_method_length() {
-        let mut ids = [100_000_000; 48];
-        ids[47] = 123;
-        let selection = Dsk::surfaces(&ids).unwrap();
-        assert_eq!(selection.0.to_bytes().len(), 500);
-        ids[47] = 1234;
-        assert_eq!(Dsk::surfaces(&ids), Err(MethodTooLong));
-    }
-
-    #[test]
-    fn dsk_method_prefixes_count_towards_limit() {
-        let mut ids = [100_000_000; 47];
-        ids[46] = 123;
-        let selection = Dsk::surfaces(&ids).unwrap();
-        assert!(SubPointMethod::intercept_dsk(selection.clone()).is_ok());
-        let curve = CurveMethod::tangent(SurfaceMethod::dsk(selection));
-        assert_eq!(TerminatorMethod::penumbral(curve), Err(MethodTooLong));
-
-        ids[46] = 1234;
-        let selection = Dsk::surfaces(&ids).unwrap();
-        assert_eq!(SubPointMethod::intercept_dsk(selection), Err(MethodTooLong));
-    }
 
     #[test]
     fn earth_solar_longitude() -> Result<(), Error> {

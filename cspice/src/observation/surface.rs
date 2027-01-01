@@ -1,4 +1,4 @@
-use super::{check_method_len, Dsk, MethodTooLong, ObservationOps};
+use super::{Dsk, ObservationOps};
 use crate::common::{as_bool, SpiceArray};
 use crate::coordinates::{LongitudeLatitude, Rectangular};
 use crate::error::get_last_error;
@@ -43,26 +43,21 @@ impl SubPointMethod {
 
     /// Intersect the ray toward the nearest point on the reference ellipsoid
     /// with the selected DSK surfaces.
-    ///
-    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
-    pub fn nadir_dsk(dsk: Dsk) -> Result<Self, MethodTooLong> {
+    pub fn nadir_dsk(dsk: Dsk) -> Self {
         Self::dsk(c"NADIR/DSK/UNPRIORITIZED", b"NADIR/", dsk)
     }
 
     /// Intersect the ray toward the target center with the selected DSK surfaces.
-    ///
-    /// Returns [MethodTooLong] if the complete method exceeds 500 bytes.
-    pub fn intercept_dsk(dsk: Dsk) -> Result<Self, MethodTooLong> {
+    pub fn intercept_dsk(dsk: Dsk) -> Self {
         Self::dsk(c"INTERCEPT/DSK/UNPRIORITIZED", b"INTERCEPT/", dsk)
     }
 
-    fn dsk(all: &'static CStr, prefix: &[u8], dsk: Dsk) -> Result<Self, MethodTooLong> {
+    fn dsk(all: &'static CStr, prefix: &[u8], dsk: Dsk) -> Self {
         match dsk.0 {
-            Cow::Borrowed(_) => Ok(Self(Cow::Borrowed(all))),
+            Cow::Borrowed(_) => Self(Cow::Borrowed(all)),
             Cow::Owned(selection) => {
-                check_method_len(prefix.len() + selection.as_bytes().len())?;
                 let method = [prefix, selection.as_bytes()].concat();
-                Ok(Self(Cow::Owned(CString::new(method).unwrap())))
+                Self(Cow::Owned(CString::new(method).unwrap()))
             }
         }
     }
@@ -288,9 +283,6 @@ impl ObservationOps {
     /// Return target-fixed surface positions in km for longitude/latitude pairs in radians.
     /// Results follow the input order.
     ///
-    /// # Panics
-    /// Panics if the number of points exceeds `SpiceInt::MAX / 3`.
-    ///
     /// See [latsrf_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/latsrf_c.html).
     pub fn surface_points(
         &self,
@@ -321,9 +313,6 @@ impl ObservationOps {
 
     /// Return outward unit normals for target-fixed surface positions in km.
     /// Results follow the input order.
-    ///
-    /// # Panics
-    /// Panics if the number of points exceeds `SpiceInt::MAX / 3`.
     ///
     /// See [srfnrm_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/srfnrm_c.html).
     pub fn surface_normals(
@@ -395,7 +384,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
         let observer = spice.observation().sub_observer_point(
-            &SubPointMethod::nadir_dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap()).unwrap(),
+            &SubPointMethod::nadir_dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap()),
             "BENNU",
             et,
             "IAU_BENNU",
@@ -418,7 +407,7 @@ mod tests {
             .unwrap();
         assert_that!(hit.point.y, near(observer.point.y, 1e-6));
         let solar = spice.observation().sub_solar_point(
-            &SubPointMethod::intercept_dsk(Dsk::ALL).unwrap(),
+            &SubPointMethod::intercept_dsk(Dsk::ALL),
             "BENNU",
             et,
             "IAU_BENNU",
@@ -440,7 +429,7 @@ mod tests {
             .unwrap();
         let intercept = |ids: &[SpiceInt]| {
             spice.observation().sub_observer_point(
-                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids).unwrap()).unwrap(),
+                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids).unwrap()),
                 "BENNU",
                 et,
                 "IAU_BENNU",
