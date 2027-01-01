@@ -1,6 +1,6 @@
 # CSPICE wrapper coverage
 
-Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **142** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **443** are unimplemented, and **49** are unplanned.
+Of the 651 functions in the [NAIF N0067 index](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/index.html), **146** have public Rust wrappers, **10** are exposed as Rust constants, **7** are used only by internal error handlers, **439** are unimplemented, and **49** are unplanned.
 
 Each function appears under its primary subsystem. C names link to NAIF documentation. Rust names link to definitions in `cspice`. Raw bindings in `cspice-sys` alone do not count as implementations. **Unplanned** marks functions intentionally excluded from the safe API. **Unimplemented** marks other gaps in coverage.
 
@@ -338,27 +338,27 @@ Each function appears under its primary subsystem. C names link to NAIF document
 | --- | --- |
 | [`gfbail_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfbail_c.html) | Unimplemented |
 | [`gfclrh_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfclrh_c.html) | Unimplemented |
-| [`gfdist_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfdist_c.html) | Unimplemented |
+| [`gfdist_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfdist_c.html) | Implemented — [`GfOps::distance_search`](src/gf/scalar.rs#L25) |
 | [`gfevnt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfevnt_c.html) | Unimplemented |
 | [`gffove_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gffove_c.html) | Unimplemented |
 | [`gfilum_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfilum_c.html) | Unimplemented |
 | [`gfinth_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfinth_c.html) | Unimplemented |
 | [`gfocce_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfocce_c.html) | Unimplemented |
 | [`gfoclt_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfoclt_c.html) | Unimplemented |
-| [`gfpa_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfpa_c.html) | Unimplemented |
-| [`gfposc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfposc_c.html) | Implemented — [`GfOps::position_coordinate_search`](src/gf/scalar.rs#L70) |
+| [`gfpa_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfpa_c.html) | Implemented — [`GfOps::phase_angle_search`](src/gf/scalar.rs#L103) |
+| [`gfposc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfposc_c.html) | Implemented — [`GfOps::position_coordinate_search`](src/gf/scalar.rs#L190) |
 | [`gfrefn_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrefn_c.html) | Unimplemented |
 | [`gfrepf_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepf_c.html) | Unimplemented |
 | [`gfrepi_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepi_c.html) | Unimplemented |
 | [`gfrepu_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrepu_c.html) | Unimplemented |
 | [`gfrfov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrfov_c.html) | Unimplemented |
-| [`gfrr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrr_c.html) | Unimplemented |
-| [`gfsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html) | Implemented — [`GfOps::separation_search`](src/gf/scalar.rs#L21) |
-| [`gfsntc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsntc_c.html) | Implemented — [`GfOps::surface_intercept_coordinate_search`](src/gf/scalar.rs#L161) |
+| [`gfrr_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrr_c.html) | Implemented — [`GfOps::range_rate_search`](src/gf/scalar.rs#L64) |
+| [`gfsep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsep_c.html) | Implemented — [`GfOps::separation_search`](src/gf/scalar.rs#L141) |
+| [`gfsntc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsntc_c.html) | Implemented — [`GfOps::surface_intercept_coordinate_search`](src/gf/scalar.rs#L281) |
 | [`gfsstp_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsstp_c.html) | Unimplemented |
 | [`gfstep_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstep_c.html) | Unimplemented |
-| [`gfstol_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstol_c.html) | Unimplemented |
-| [`gfsubc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsubc_c.html) | Implemented — [`GfOps::sub_observer_coordinate_search`](src/gf/scalar.rs#L114) |
+| [`gfstol_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstol_c.html) | Implemented — [`GfOps::set_convergence_tolerance`](src/gf/mod.rs#L77) |
+| [`gfsubc_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfsubc_c.html) | Implemented — [`GfOps::sub_observer_coordinate_search`](src/gf/scalar.rs#L234) |
 | [`gftfov_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gftfov_c.html) | Unimplemented |
 | [`gfudb_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfudb_c.html) | Unimplemented |
 | [`gfuds_c`](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfuds_c.html) | Unimplemented |

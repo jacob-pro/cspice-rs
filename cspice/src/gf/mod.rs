@@ -1,11 +1,16 @@
 //! Geometry Finder functions.
 
-use cspice_sys::{SpiceDouble, SpiceInt};
+use crate::error::get_last_error;
+use crate::SpiceError;
+use cspice_sys::{gfstol_c, SpiceDouble, SpiceInt};
 use std::ffi::CStr;
 use std::marker::PhantomData;
 
 mod boolean;
 mod scalar;
+
+/// Default GF convergence tolerance in TDB seconds (`SPICE_GF_CNVTOL` in SpiceGF.h).
+pub const DEFAULT_CONVERGENCE_TOLERANCE: SpiceDouble = cspice_sys::SPICE_GF_CNVTOL;
 
 #[derive(Copy, Clone, Debug)]
 pub enum RelationalOperator {
@@ -61,10 +66,36 @@ fn check_workspace(intervals: SpiceInt, windows: u32) {
 /// Geometry Finder operations available through [`crate::CSpice::gf`].
 pub struct GfOps(pub(crate) PhantomData<*mut ()>);
 
+impl GfOps {
+    /// Set the time tolerance for refining GF search results, in TDB seconds.
+    ///
+    /// The tolerance must be positive. This process-wide setting persists across
+    /// searches and handle acquisitions. Pass [`DEFAULT_CONVERGENCE_TOLERANCE`]
+    /// to restore the default.
+    ///
+    /// See [gfstol_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfstol_c.html).
+    pub fn set_convergence_tolerance(&self, tolerance: SpiceDouble) -> Result<(), SpiceError> {
+        unsafe { gfstol_c(tolerance) };
+        get_last_error()
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::check_workspace;
+    use super::{check_workspace, DEFAULT_CONVERGENCE_TOLERANCE};
+    use crate::{CSpice, SpiceError};
     use cspice_sys::{SPICE_GF_NWMAX, SPICE_GF_NWSEP};
+
+    #[test]
+    fn convergence_tolerance() -> Result<(), SpiceError> {
+        let spice = CSpice::acquire();
+        let error = spice.gf().set_convergence_tolerance(0.0).unwrap_err();
+        assert_eq!(error.short_message, "SPICE(INVALIDTOLERANCE)");
+        spice.gf().set_convergence_tolerance(1e-5)?;
+        spice
+            .gf()
+            .set_convergence_tolerance(DEFAULT_CONVERGENCE_TOLERANCE)
+    }
 
     #[test]
     fn workspace_limits() {

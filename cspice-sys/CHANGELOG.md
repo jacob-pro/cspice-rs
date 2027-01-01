@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Work-around for missing constant values
+
 ## 1.0.5
 
 - Remove broken system library folder lookup

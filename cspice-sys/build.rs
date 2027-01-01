@@ -4,9 +4,45 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
+use bindgen::callbacks::{MacroParsingBehavior, ParseCallbacks};
+
 const CSPICE_DIR: &str = "CSPICE_DIR";
 const CSPICE_CLANG_TARGET: &str = "CSPICE_CLANG_TARGET";
 const CSPICE_CLANG_ROOT: &str = "CSPICE_CLANG_ROOT";
+
+// Let Clang evaluate macros written in scientific notation.
+// https://github.com/rust-lang/rust-bindgen/issues/1928
+const FLOAT_MACROS: &[&str] = &[
+    "SPICE_GF_MARGIN",
+    "SPICE_GF_CNVTOL",
+    "SPICE_DSK_XFRACT",
+    "SPICE_DSK_SGREED",
+    "SPICE_DSK_SGPADM",
+    "SPICE_DSK_PTMEMM",
+    "SPICE_DSK_ANGMRG",
+    "SPICE_DSK_LONALI",
+];
+
+#[derive(Debug)]
+struct SpiceCallbacks;
+
+impl ParseCallbacks for SpiceCallbacks {
+    fn include_file(&self, filename: &str) {
+        bindgen::CargoCallbacks.include_file(filename);
+    }
+
+    fn will_parse_macro(&self, name: &str) -> MacroParsingBehavior {
+        if FLOAT_MACROS.contains(&name) {
+            MacroParsingBehavior::Ignore
+        } else {
+            MacroParsingBehavior::Default
+        }
+    }
+
+    fn item_name(&self, name: &str) -> Option<String> {
+        name.strip_prefix("BINDGEN_").map(str::to_owned)
+    }
+}
 
 fn main() {
     let out_path = PathBuf::from(env::var("OUT_DIR").unwrap());
@@ -52,9 +88,15 @@ fn main() {
         }
     }
 
+    let mut header = String::from("#include <SpiceUsr.h>\n");
+    for name in FLOAT_MACROS {
+        header.push_str(&format!("static const double BINDGEN_{name} = {name};\n"));
+    }
+
     let bindings = bindgen::Builder::default()
-        .header(include_dir.join("SpiceUsr.h").to_string_lossy())
-        .parse_callbacks(Box::new(bindgen::CargoCallbacks))
+        .header_contents("wrapper.h", &header)
+        .clang_arg(format!("-I{}", include_dir.display()))
+        .parse_callbacks(Box::new(SpiceCallbacks))
         .rustfmt_bindings(true)
         .clang_args(clang_args)
         .generate()

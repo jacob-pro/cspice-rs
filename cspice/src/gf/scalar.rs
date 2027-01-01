@@ -9,10 +9,130 @@ use crate::vector::Vector3D;
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
 use cspice_sys::{
-    gfposc_c, gfsep_c, gfsntc_c, gfsubc_c, SpiceDouble, SpiceInt, SPICE_GF_NWMAX, SPICE_GF_NWSEP,
+    gfdist_c, gfpa_c, gfposc_c, gfrr_c, gfsep_c, gfsntc_c, gfsubc_c, SpiceDouble, SpiceInt,
+    SPICE_GF_NWDIST, SPICE_GF_NWMAX, SPICE_GF_NWPA, SPICE_GF_NWRR, SPICE_GF_NWSEP,
 };
 
 impl GfOps {
+    /// Search for times when the distance between the target and observer
+    /// satisfies a numerical relationship.
+    ///
+    /// Use kilometres for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// `intervals` sizes the workspace independently of the output window capacity.
+    ///
+    /// See [gfdist_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfdist_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn distance_search(
+        &self,
+        target: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        relational_operator: RelationalOperator,
+        refval: SpiceDouble,
+        adjust: SpiceDouble,
+        step_size: SpiceDouble,
+        intervals: SpiceInt,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<(), Error> {
+        check_workspace(intervals, SPICE_GF_NWDIST);
+        unsafe {
+            gfdist_c(
+                target.into_spice_str()?.as_spice_ptr(),
+                aberration_correction.as_c_str().as_spice_ptr(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
+                relational_operator.as_c_str().as_spice_ptr(),
+                refval,
+                adjust,
+                step_size,
+                intervals,
+                confine.as_mut_cell(),
+                output.as_mut_cell(),
+            );
+        }
+        get_last_error().map_err(Error::Spice)
+    }
+
+    /// Search for times when the rate of change of target-observer distance
+    /// satisfies a numerical relationship.
+    ///
+    /// Use kilometres per second for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// `intervals` sizes the workspace independently of the output window capacity.
+    ///
+    /// See [gfrr_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfrr_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn range_rate_search(
+        &self,
+        target: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        relational_operator: RelationalOperator,
+        refval: SpiceDouble,
+        adjust: SpiceDouble,
+        step_size: SpiceDouble,
+        intervals: SpiceInt,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<(), Error> {
+        check_workspace(intervals, SPICE_GF_NWRR);
+        unsafe {
+            gfrr_c(
+                target.into_spice_str()?.as_spice_ptr(),
+                aberration_correction.as_c_str().as_spice_ptr(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
+                relational_operator.as_c_str().as_spice_ptr(),
+                refval,
+                adjust,
+                step_size,
+                intervals,
+                confine.as_mut_cell(),
+                output.as_mut_cell(),
+            );
+        }
+        get_last_error().map_err(Error::Spice)
+    }
+
+    /// Search for times when the angle at the target between the illuminating body and observer
+    /// satisfies a numerical relationship.
+    ///
+    /// Use radians for `refval` and `adjust`, and TDB seconds for `step_size`.
+    /// `intervals` sizes the workspace independently of the output window capacity.
+    ///
+    /// See [gfpa_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfpa_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn phase_angle_search(
+        &self,
+        target: impl TryIntoSpiceStr,
+        illuminating_body: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        relational_operator: RelationalOperator,
+        refval: SpiceDouble,
+        adjust: SpiceDouble,
+        step_size: SpiceDouble,
+        intervals: SpiceInt,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<(), Error> {
+        check_workspace(intervals, SPICE_GF_NWPA);
+        unsafe {
+            gfpa_c(
+                target.into_spice_str()?.as_spice_ptr(),
+                illuminating_body.into_spice_str()?.as_spice_ptr(),
+                aberration_correction.as_c_str().as_spice_ptr(),
+                observing_body.into_spice_str()?.as_spice_ptr(),
+                relational_operator.as_c_str().as_spice_ptr(),
+                refval,
+                adjust,
+                step_size,
+                intervals,
+                confine.as_mut_cell(),
+                output.as_mut_cell(),
+            );
+        }
+        get_last_error().map_err(Error::Spice)
+    }
+
     /// Determine time intervals when the angular separation between the position vectors of two target
     /// bodies relative to an observer satisfies a numerical relationship.
     ///
@@ -203,10 +323,104 @@ impl GfOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::coordinates::{Latitudinal, RaDec, Rectangular};
+    use crate::coordinates::{Latitudinal, LatitudinalState, RaDec, Rectangular};
     use crate::tests::cspice_with_test_kernels;
     use crate::time::Et;
     use googletest::prelude::{assert_that, near};
+
+    #[test]
+    fn lunar_distance_search() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let mut confine = spice.windows().from_intervals(&[[0.0, 28.0 * 86400.0]])?;
+        let mut result = Window::new(10);
+        spice.gf().distance_search(
+            "MOON",
+            AberrationCorrection::NONE,
+            "EARTH",
+            RelationalOperator::EQ,
+            384_400.0,
+            0.0,
+            3600.0,
+            100,
+            &mut confine,
+            &mut result,
+        )?;
+        assert_eq!(result.cardinality(), 2);
+        for [et, _] in result.iter() {
+            let (moon, _) = spice.spk().easy_position(
+                301,
+                Et::new(et),
+                "J2000",
+                AberrationCorrection::NONE,
+                399,
+            )?;
+            let distance = spice.coordinates().rect_to_latitudinal(moon).radius;
+            assert_that!(distance, near(384_400.0, 1e-6));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn lunar_range_rate_search() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let mut confine = spice.windows().from_intervals(&[[0.0, 28.0 * 86400.0]])?;
+        let mut result = Window::new(10);
+        spice.gf().range_rate_search(
+            "MOON",
+            AberrationCorrection::NONE,
+            "EARTH",
+            RelationalOperator::EQ,
+            0.0,
+            0.0,
+            3600.0,
+            100,
+            &mut confine,
+            &mut result,
+        )?;
+        assert_eq!(result.cardinality(), 2);
+        for [et, _] in result.iter() {
+            let (moon, _) = spice
+                .spk()
+                .geometric_state(301, Et::new(et), "J2000", 399)?;
+            let state = spice
+                .coordinates()
+                .transform_state::<LatitudinalState>(moon)?;
+            assert_that!(state.radius_rate, near(0.0, 1e-10));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn lunar_phase_angle_search() -> Result<(), Error> {
+        let spice = cspice_with_test_kernels();
+        let mut confine = spice.windows().from_intervals(&[[0.0, 30.0 * 86400.0]])?;
+        let mut result = Window::new(10);
+        spice.gf().phase_angle_search(
+            "MOON",
+            "SUN",
+            AberrationCorrection::NONE,
+            "EARTH",
+            RelationalOperator::EQ,
+            std::f64::consts::FRAC_PI_2,
+            0.0,
+            3600.0,
+            100,
+            &mut confine,
+            &mut result,
+        )?;
+        assert_eq!(result.cardinality(), 2);
+        for [et, _] in result.iter() {
+            let phase = spice.observation().phase_angle(
+                Et::new(et),
+                "MOON",
+                "SUN",
+                "EARTH",
+                AberrationCorrection::NONE,
+            )?;
+            assert_that!(phase, near(std::f64::consts::FRAC_PI_2, 1e-10));
+        }
+        Ok(())
+    }
 
     #[test]
     fn sun_moon_separation_search() -> Result<(), Error> {
