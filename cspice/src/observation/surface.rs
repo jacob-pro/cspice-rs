@@ -1,4 +1,4 @@
-use super::{Dsk, ObservationOps};
+use super::{assert_method_len, Dsk, ObservationOps};
 use crate::common::{as_bool, SpiceArray};
 use crate::coordinates::{LongitudeLatitude, Rectangular};
 use crate::error::get_last_error;
@@ -139,6 +139,7 @@ impl ObservationOps {
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
     ) -> Result<SurfacePoint, Error> {
+        assert_method_len(method.as_c_str(), 500);
         let mut point = [0.0; 3];
         let mut epoch = 0.0;
         let mut vector = Vector3D::default();
@@ -171,6 +172,7 @@ impl ObservationOps {
         aberration_correction: AberrationCorrection,
         observing_body: impl TryIntoSpiceStr,
     ) -> Result<SurfacePoint, Error> {
+        assert_method_len(method.as_c_str(), 500);
         let mut point = [0.0; 3];
         let mut epoch = 0.0;
         let mut vector = Vector3D::default();
@@ -206,6 +208,7 @@ impl ObservationOps {
         direction_frame: impl TryIntoSpiceStr,
         mut direction: Vector3D,
     ) -> Result<Option<SurfacePoint>, Error> {
+        assert_method_len(method.as_c_str(), 500);
         let mut point = [0.0; 3];
         let mut epoch = 0.0;
         let mut vector = Vector3D::default();
@@ -292,6 +295,7 @@ impl ObservationOps {
         fixed_frame: impl TryIntoSpiceStr,
         coordinates: &[LongitudeLatitude],
     ) -> Result<Vec<Rectangular>, Error> {
+        assert_method_len(method.as_c_str(), 500);
         let count = point_count(coordinates.len());
         let mut points = vec![Rectangular::default(); count as usize];
         // SAFETY: LongitudeLatitude and Rectangular match two and three doubles per row.
@@ -323,6 +327,7 @@ impl ObservationOps {
         fixed_frame: impl TryIntoSpiceStr,
         points: &[Rectangular],
     ) -> Result<Vec<Vector3D>, Error> {
+        assert_method_len(method.as_c_str(), 500);
         let count = point_count(points.len());
         let mut normals = vec![Vector3D::default(); count as usize];
         // SAFETY: Rectangular and Vector3D match three doubles per row.
@@ -384,7 +389,7 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
         let observer = spice.observation().sub_observer_point(
-            &SubPointMethod::nadir_dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap()),
+            &SubPointMethod::nadir_dsk(Dsk::surfaces(&[BENNU_SURFACE])),
             "BENNU",
             et,
             "IAU_BENNU",
@@ -429,7 +434,7 @@ mod tests {
             .unwrap();
         let intercept = |ids: &[SpiceInt]| {
             spice.observation().sub_observer_point(
-                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids).unwrap()),
+                &SubPointMethod::intercept_dsk(Dsk::surfaces(ids)),
                 "BENNU",
                 et,
                 "IAU_BENNU",
@@ -545,7 +550,7 @@ mod tests {
     fn bennu_surface_points_and_normals() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 TDB")?;
-        let method = SurfaceMethod::dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap());
+        let method = SurfaceMethod::dsk(Dsk::surfaces(&[BENNU_SURFACE]));
         let points = spice.observation().surface_points(
             &method,
             "BENNU",

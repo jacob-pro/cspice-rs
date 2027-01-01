@@ -1,4 +1,4 @@
-use super::{surface::point_count, ObservationOps, SurfaceMethod, SurfacePoint};
+use super::{assert_method_len, surface::point_count, ObservationOps, SurfaceMethod, SurfacePoint};
 use crate::common::SpiceArray;
 use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
@@ -15,12 +15,12 @@ pub struct CurveMethod(CString);
 
 impl CurveMethod {
     /// Find points of tangency on the target surface.
-    pub fn tangent(surface: SurfaceMethod) -> Self {
+    pub fn tangent(surface: &SurfaceMethod) -> Self {
         Self(prefixed(c"TANGENT", surface.as_c_str()))
     }
 
     /// Use the reference ellipsoid to guide the search. Requires the center correction locus.
-    pub fn guided(surface: SurfaceMethod) -> Self {
+    pub fn guided(surface: &SurfaceMethod) -> Self {
         Self(prefixed(c"GUIDED", surface.as_c_str()))
     }
 }
@@ -51,12 +51,12 @@ pub struct TerminatorMethod(CString);
 
 impl TerminatorMethod {
     /// Find the boundary of total shadow.
-    pub fn umbral(curve: CurveMethod) -> Self {
+    pub fn umbral(curve: &CurveMethod) -> Self {
         Self(prefixed(TerminatorType::Umbral.as_c_str(), &curve.0))
     }
 
     /// Find the boundary of full illumination.
-    pub fn penumbral(curve: CurveMethod) -> Self {
+    pub fn penumbral(curve: &CurveMethod) -> Self {
         Self(prefixed(TerminatorType::Penumbral.as_c_str(), &curve.0))
     }
 }
@@ -208,6 +208,7 @@ impl ObservationOps {
         solution_tolerance: SpiceDouble,
         max_points: usize,
     ) -> Result<Vec<Vec<SurfacePoint>>, Error> {
+        assert_method_len(&method.0, 500);
         let ncuts = point_count(cuts);
         let maxn = point_count(max_points);
         let mut output = CurveBuffers::new(cuts, max_points);
@@ -270,6 +271,7 @@ impl ObservationOps {
         solution_tolerance: SpiceDouble,
         max_points: usize,
     ) -> Result<Vec<Vec<SurfacePoint>>, Error> {
+        assert_method_len(&method.0, 500);
         let ncuts = point_count(cuts);
         let maxn = point_count(max_points);
         let mut output = CurveBuffers::new(cuts, max_points);
@@ -302,25 +304,12 @@ impl ObservationOps {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::observation::{Dsk, MethodTooLong};
+    use crate::observation::Dsk;
     use crate::tests::cspice_with_test_kernels;
     use googletest::prelude::{assert_that, near};
     use std::f64::consts::FRAC_PI_2;
 
     const NORTH: Vector3D = Vector3D([0.0, 0.0, 1.0]);
-
-    #[test]
-    fn dsk_selection_reserves_the_longest_prefix() {
-        let mut ids = [100_000_000; 46];
-        ids[45] = 12_345;
-        let selection = Dsk::surfaces(&ids).unwrap();
-        let curve = CurveMethod::tangent(SurfaceMethod::dsk(selection));
-        let method = TerminatorMethod::penumbral(curve);
-        assert_eq!(method.0.as_bytes().len(), 500);
-
-        ids[45] = 123_456;
-        assert_eq!(Dsk::surfaces(&ids), Err(MethodTooLong));
-    }
 
     #[test]
     fn multiple_points_in_a_cut() {
@@ -363,7 +352,7 @@ mod tests {
     fn earth_terminator_cuts() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let cuts = spice.observation().terminator_points(
-            &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)),
+            &TerminatorMethod::umbral(&CurveMethod::tangent(&SurfaceMethod::ELLIPSOID)),
             "SUN",
             "EARTH",
             Et::new(0.0),
@@ -393,9 +382,9 @@ mod tests {
     fn bennu_guided_terminator_preserves_empty_cuts() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
-        let surface = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]).unwrap());
+        let surface = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]));
         let cuts = spice.observation().terminator_points(
-            &TerminatorMethod::penumbral(CurveMethod::guided(surface)),
+            &TerminatorMethod::penumbral(&CurveMethod::guided(&surface)),
             "SUN",
             "BENNU",
             et,
@@ -420,9 +409,9 @@ mod tests {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 02:00:00 TDB")?;
         let terminator = |ids: &[SpiceInt]| {
-            let surface = SurfaceMethod::dsk(Dsk::surfaces(ids).unwrap());
+            let surface = SurfaceMethod::dsk(Dsk::surfaces(ids));
             spice.observation().terminator_points(
-                &TerminatorMethod::umbral(CurveMethod::tangent(surface)),
+                &TerminatorMethod::umbral(&CurveMethod::tangent(&surface)),
                 "SUN",
                 "BENNU",
                 et,
@@ -456,7 +445,7 @@ mod tests {
         let error = spice
             .observation()
             .terminator_points(
-                &TerminatorMethod::umbral(CurveMethod::tangent(SurfaceMethod::ELLIPSOID)),
+                &TerminatorMethod::umbral(&CurveMethod::tangent(&SurfaceMethod::ELLIPSOID)),
                 "SUN",
                 "EARTH",
                 Et::new(0.0),
@@ -484,7 +473,7 @@ mod tests {
         // SAFETY: An ellipsoid yields one point per cut, and four slots cover four cuts.
         let cuts = unsafe {
             spice.observation().limb_points(
-                &CurveMethod::tangent(SurfaceMethod::ELLIPSOID),
+                &CurveMethod::tangent(&SurfaceMethod::ELLIPSOID),
                 "EARTH",
                 Et::new(0.0),
                 "IAU_EARTH",
@@ -518,7 +507,7 @@ mod tests {
         // SAFETY: Guided DSK returns at most one point per cut, and we allocate eight slots for four cuts.
         let cuts = unsafe {
             spice.observation().limb_points(
-                &CurveMethod::guided(surface),
+                &CurveMethod::guided(&surface),
                 "BENNU",
                 et,
                 "IAU_BENNU",

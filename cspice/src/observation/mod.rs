@@ -24,7 +24,7 @@ pub use surface::{
 };
 
 /// Target shape for angular separation calculations and searches.
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SeparationShape {
     Sphere,
     Point,
@@ -39,13 +39,14 @@ impl SeparationShape {
     }
 }
 
-// N0067 stores occultation shapes and cached surface methods in 500-byte buffers.
-const MAX_DSK_LEN: usize = 500 - "PENUMBRAL/TANGENT/".len();
-
-/// The formatted DSK selection leaves insufficient room for the longest method prefix.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("formatted DSK selection exceeds {MAX_DSK_LEN} bytes")]
-pub struct MethodTooLong;
+// N0067 can silently truncate a method in its cache and reuse the wrong surface list.
+fn assert_method_len(method: &CStr, limit: usize) {
+    let len = method.to_bytes().len();
+    assert!(
+        len <= limit,
+        "CSPICE method is {len} bytes, exceeding the {limit}-byte limit"
+    );
+}
 
 /// DSK surfaces to use for a target, without prioritization.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,22 +63,19 @@ impl Dsk {
     /// surfaces matching any listed ID and reports an error if none match
     /// or the list is empty. The selection is formatted once and owns its data.
     ///
-    /// Returns [MethodTooLong] if the formatted selection exceeds 482 bytes.
-    /// This reserves 18 of CSPICE's 500 bytes for the longest prefix, `PENUMBRAL/TANGENT/`.
-    pub fn surfaces(ids: &[SpiceInt]) -> Result<Self, MethodTooLong> {
+    /// Observation routines panic if the complete method, including prefixes,
+    /// exceeds 500 bytes, or 80 bytes for [ObservationOps::illumination_angles].
+    pub fn surfaces(ids: &[SpiceInt]) -> Self {
         let mut method = String::from("DSK/UNPRIORITIZED/SURFACES=");
         for (i, id) in ids.iter().enumerate() {
             if i > 0 {
                 method.push(',');
             }
             write!(method, "{id}").unwrap();
-            if method.len() > MAX_DSK_LEN {
-                return Err(MethodTooLong);
-            }
         }
-        Ok(Self(Cow::Owned(
+        Self(Cow::Owned(
             CString::new(method).expect("numeric surface IDs contain no NUL"),
-        )))
+        ))
     }
 }
 
@@ -213,6 +211,8 @@ impl ObservationOps {
         observing_body: impl TryIntoSpiceStr,
         et: Et,
     ) -> Result<Occultation, Error> {
+        assert_method_len(shape1.as_c_str(), 500);
+        assert_method_len(shape2.as_c_str(), 500);
         let mut code = 0;
         unsafe {
             occult_c(
@@ -298,23 +298,23 @@ mod tests {
         const BENNU_SURFACE: SpiceInt = 312_600_021;
         let first = spice.time().string_to_et("2019 JAN 01 TDB")?;
         let second = spice.time().string_to_et("2019 JAN 02 TDB")?;
-        let selected = OccultationShape::dsk(Dsk::surfaces(&[BENNU_SURFACE]).unwrap());
+        let selected = OccultationShape::dsk(Dsk::surfaces(&[BENNU_SURFACE]));
         for (shape, et, expected_error) in [
             (&selected, first, None),
             (&selected, second, None),
             (&OccultationShape::dsk(Dsk::ALL), first, None),
             (
-                &OccultationShape::dsk(Dsk::surfaces(&[1, BENNU_SURFACE]).unwrap()),
+                &OccultationShape::dsk(Dsk::surfaces(&[1, BENNU_SURFACE])),
                 first,
                 None,
             ),
             (
-                &OccultationShape::dsk(Dsk::surfaces(&[1]).unwrap()),
+                &OccultationShape::dsk(Dsk::surfaces(&[1])),
                 first,
                 Some("SPICE(DSKDATANOTFOUND)"),
             ),
             (
-                &OccultationShape::dsk(Dsk::surfaces(&[]).unwrap()),
+                &OccultationShape::dsk(Dsk::surfaces(&[])),
                 first,
                 Some("SPICE(BADMETHODSYNTAX)"),
             ),

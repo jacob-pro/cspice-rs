@@ -1,4 +1,4 @@
-use super::{ObservationOps, SurfaceMethod};
+use super::{assert_method_len, ObservationOps, SurfaceMethod};
 use crate::common::as_bool;
 use crate::coordinates::Rectangular;
 use crate::error::get_last_error;
@@ -51,6 +51,7 @@ impl ObservationOps {
         observing_body: impl TryIntoSpiceStr,
         point: Rectangular,
     ) -> Result<Illumination, Error> {
+        assert_method_len(method.as_c_str(), 80);
         let mut epoch = 0.0;
         let mut surface_vector = Vector3D::default();
         let mut phase = 0.0;
@@ -100,6 +101,7 @@ impl ObservationOps {
         observing_body: impl TryIntoSpiceStr,
         point: Rectangular,
     ) -> Result<IlluminationWithFlags, Error> {
+        assert_method_len(method.as_c_str(), 500);
         let mut epoch = 0.0;
         let mut surface_vector = Vector3D::default();
         let mut phase = 0.0;
@@ -175,7 +177,7 @@ mod tests {
     fn bennu_visibility_and_illumination() -> Result<(), Error> {
         let spice = cspice_with_test_kernels();
         let et = spice.time().string_to_et("2019 JAN 01 TDB")?;
-        let method = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]).unwrap());
+        let method = SurfaceMethod::dsk(Dsk::surfaces(&[312_600_021]));
         let points = spice.observation().surface_points(
             &method,
             "BENNU",
