@@ -23,3 +23,4 @@
 
 - Improved error traceback support
 - Coverage of observation geometry
+- Full coverage of geometry finder

@@ -1,13 +1,14 @@
 //! Searches for intervals during which a geometric condition is true.
 
-use super::GfOps;
+use super::callbacks;
+use super::{GfOps, SearchOptions, SearchOutcome};
 use crate::error::get_last_error;
 use crate::observation::OccultationShape;
 use crate::string::{CStrExt, TryIntoSpiceStr};
 use crate::vector::Vector3D;
 use crate::window::Window;
 use crate::{AberrationCorrection, Error};
-use cspice_sys::{gfoclt_c, gfrfov_c, gftfov_c, SpiceDouble};
+use cspice_sys::{gffove_c, gfocce_c, gfoclt_c, gfrfov_c, gftfov_c, SpiceDouble};
 use std::ffi::CStr;
 
 /// How the front body obscures the back body as seen by the observer.
@@ -95,6 +96,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        callbacks::assert_search_idle();
         unsafe {
             gfoclt_c(
                 occultation_type.as_c_str().as_spice_ptr(),
@@ -132,6 +134,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        callbacks::assert_search_idle();
         unsafe {
             gfrfov_c(
                 instrument.into_spice_str()?.as_spice_ptr(),
@@ -167,6 +170,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        callbacks::assert_search_idle();
         unsafe {
             gftfov_c(
                 instrument.into_spice_str()?.as_spice_ptr(),
@@ -181,6 +185,158 @@ impl GfOps {
             );
         }
         get_last_error().map_err(Error::Spice)
+    }
+
+    /// Search for occultations with per-search tolerance, callbacks and cancellation.
+    ///
+    /// See [gfocce_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gfocce_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn occultation_event_search(
+        &self,
+        occultation_type: OccultationType,
+        front: impl TryIntoSpiceStr,
+        front_shape: &OccultationShape,
+        front_frame: impl TryIntoSpiceStr,
+        back: impl TryIntoSpiceStr,
+        back_shape: &OccultationShape,
+        back_frame: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        options: &SearchOptions<'_>,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<SearchOutcome, Error> {
+        self.run_search(options, output, |output| {
+            unsafe {
+                gfocce_c(
+                    occultation_type.as_c_str().as_spice_ptr(),
+                    front.into_spice_str()?.as_spice_ptr(),
+                    front_shape.as_c_str().as_spice_ptr(),
+                    front_frame.into_spice_str()?.as_spice_ptr(),
+                    back.into_spice_str()?.as_spice_ptr(),
+                    back_shape.as_c_str().as_spice_ptr(),
+                    back_frame.into_spice_str()?.as_spice_ptr(),
+                    // N0067 SpiceZpr.h swaps these names. gfocce_c.c takes abcorr first.
+                    aberration_correction.as_c_str().as_spice_ptr(),
+                    observing_body.into_spice_str()?.as_spice_ptr(),
+                    options.tolerance,
+                    Some(callbacks::step),
+                    Some(callbacks::refine),
+                    options.progress.is_some().into(),
+                    Some(callbacks::start),
+                    Some(callbacks::update),
+                    Some(callbacks::finish),
+                    options.interrupt.is_some().into(),
+                    Some(callbacks::bail),
+                    confine.as_mut_cell(),
+                    output.as_mut_cell(),
+                );
+            }
+            Ok(())
+        })
+    }
+
+    /// Search for a ray in the instrument's field of view with custom search options.
+    /// Express `direction` in `direction_frame`, as in [`Self::ray_in_fov_search`].
+    ///
+    /// See [gffove_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gffove_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn ray_in_fov_event_search(
+        &self,
+        instrument: impl TryIntoSpiceStr,
+        direction: Vector3D,
+        direction_frame: impl TryIntoSpiceStr,
+        aberration_correction: RayAberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        options: &SearchOptions<'_>,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<SearchOutcome, Error> {
+        self.fov_event_search(
+            instrument,
+            c"RAY",
+            direction,
+            c"",
+            direction_frame,
+            aberration_correction.as_c_str(),
+            observing_body,
+            options,
+            confine,
+            output,
+        )
+    }
+
+    /// Search for a target in the instrument's field of view with custom search options.
+    /// As in [`Self::target_in_fov_search`], use a body-fixed frame for an ellipsoid
+    /// and an empty frame name for a point.
+    ///
+    /// See [gffove_c](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/gffove_c.html).
+    #[allow(clippy::too_many_arguments)]
+    pub fn target_in_fov_event_search(
+        &self,
+        instrument: impl TryIntoSpiceStr,
+        target: impl TryIntoSpiceStr,
+        target_shape: FovTargetShape,
+        target_frame: impl TryIntoSpiceStr,
+        aberration_correction: AberrationCorrection,
+        observing_body: impl TryIntoSpiceStr,
+        options: &SearchOptions<'_>,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<SearchOutcome, Error> {
+        self.fov_event_search(
+            instrument,
+            target_shape.as_c_str(),
+            Vector3D::default(),
+            target,
+            target_frame,
+            aberration_correction.as_c_str(),
+            observing_body,
+            options,
+            confine,
+            output,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn fov_event_search(
+        &self,
+        instrument: impl TryIntoSpiceStr,
+        shape: &CStr,
+        mut ray: Vector3D,
+        target: impl TryIntoSpiceStr,
+        frame: impl TryIntoSpiceStr,
+        correction: &CStr,
+        observing_body: impl TryIntoSpiceStr,
+        options: &SearchOptions<'_>,
+        confine: &mut Window,
+        output: &mut Window,
+    ) -> Result<SearchOutcome, Error> {
+        self.run_search(options, output, |output| {
+            unsafe {
+                gffove_c(
+                    instrument.into_spice_str()?.as_spice_ptr(),
+                    shape.as_spice_ptr(),
+                    ray.as_mut_ptr(),
+                    target.into_spice_str()?.as_spice_ptr(),
+                    frame.into_spice_str()?.as_spice_ptr(),
+                    correction.as_spice_ptr(),
+                    observing_body.into_spice_str()?.as_spice_ptr(),
+                    options.tolerance,
+                    Some(callbacks::step),
+                    Some(callbacks::refine),
+                    options.progress.is_some().into(),
+                    Some(callbacks::start),
+                    Some(callbacks::update),
+                    Some(callbacks::finish),
+                    options.interrupt.is_some().into(),
+                    Some(callbacks::bail),
+                    confine.as_mut_cell(),
+                    output.as_mut_cell(),
+                );
+            }
+            Ok(())
+        })
     }
 }
 
@@ -239,6 +395,23 @@ mod tests {
                 &mut result,
             )?;
             assert_eq!(result.cardinality(), 1);
+            let mut advanced = Window::new(2);
+            let outcome = spice.gf().target_in_fov_event_search(
+                "TEST_CAMERA",
+                c"MOON",
+                shape,
+                frame,
+                AberrationCorrection::NONE,
+                "EARTH",
+                &SearchOptions::new(600.0),
+                &mut confine,
+                &mut advanced,
+            )?;
+            assert_eq!(outcome, SearchOutcome::Completed);
+            assert_eq!(advanced.cardinality(), 1);
+            for (actual, expected) in advanced.as_slice()[0].into_iter().zip(result.as_slice()[0]) {
+                assert_that!(actual, near(expected, 1e-6));
+            }
             for et in result.as_slice()[0] {
                 let (moon, _) = spice.spk().easy_position(
                     301,
@@ -286,6 +459,25 @@ mod tests {
         )?;
         assert_eq!(result.cardinality(), 1);
         let [start, end] = result.as_slice()[0];
+        let mut advanced = Window::new(10);
+        let outcome = spice.gf().occultation_event_search(
+            OccultationType::Partial,
+            "MOON",
+            &OccultationShape::ELLIPSOID,
+            "IAU_MOON",
+            "SUN",
+            &OccultationShape::ELLIPSOID,
+            "IAU_SUN",
+            AberrationCorrection::LT,
+            "EARTH",
+            &SearchOptions::new(60.0),
+            &mut confine,
+            &mut advanced,
+        )?;
+        assert_eq!(outcome, SearchOutcome::Completed);
+        assert_eq!(advanced.cardinality(), 1);
+        assert_that!(advanced.as_slice()[0][0], near(start, 1e-6));
+        assert_that!(advanced.as_slice()[0][1], near(end, 1e-6));
         for (et, expected) in [
             (start - 1.0, Occultation::None),
             ((start + end) / 2.0, Occultation::PartialSecond),

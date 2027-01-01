@@ -58,6 +58,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWDIST);
         unsafe {
             gfdist_c(
@@ -97,6 +98,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWRR);
         unsafe {
             gfrr_c(
@@ -137,6 +139,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWPA);
         unsafe {
             gfpa_c(
@@ -182,6 +185,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWILUM);
         unsafe {
             gfilum_c(
@@ -228,6 +232,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWSEP);
         unsafe {
             gfsep_c(
@@ -274,6 +279,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWMAX);
         unsafe {
             gfposc_c(
@@ -319,6 +325,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWMAX);
         unsafe {
             gfsubc_c(
@@ -367,6 +374,7 @@ impl GfOps {
         confine: &mut Window,
         output: &mut Window,
     ) -> Result<(), Error> {
+        super::callbacks::assert_search_idle();
         check_workspace(intervals, SPICE_GF_NWMAX);
         unsafe {
             gfsntc_c(

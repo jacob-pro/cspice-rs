@@ -1,4 +1,13 @@
 //! Geometry Finder functions.
+//!
+//! Use a specialised method such as [`GfOps::distance_search`] for a fixed-step
+//! search. For progress, cancellation or custom sampling, pass [`SearchOptions`]
+//! to [`GfOps::event_search`], [`GfOps::ray_in_fov_event_search`],
+//! [`GfOps::target_in_fov_event_search`] or [`GfOps::occultation_event_search`].
+//!
+//! For a condition or scalar quantity defined by a Rust closure, use
+//! [`GfOps::user_defined_boolean_search`] or [`GfOps::user_defined_scalar_search`].
+//! These two CSPICE routines do not poll an interrupt flag.
 
 use crate::error::get_last_error;
 use crate::SpiceError;
@@ -7,10 +16,18 @@ use std::ffi::CStr;
 use std::marker::PhantomData;
 
 mod boolean;
+mod callbacks;
+mod event;
 mod scalar;
+mod user_defined;
 
 pub use boolean::{FovTargetShape, OccultationType, RayAberrationCorrection};
+pub use callbacks::{
+    Refinement, SearchInterrupt, SearchOptions, SearchOutcome, SearchProgress, SearchStep,
+};
+pub use event::{CoordinateVector, GeometricQuantity};
 pub use scalar::IlluminationAngle;
+pub use user_defined::Decreasing;
 
 /// Default GF convergence tolerance in TDB seconds (`SPICE_GF_CNVTOL` in SpiceGF.h).
 pub const DEFAULT_CONVERGENCE_TOLERANCE: SpiceDouble = cspice_sys::SPICE_GF_CNVTOL;
@@ -67,6 +84,11 @@ fn check_workspace(intervals: SpiceInt, windows: u32) {
 }
 
 /// Geometry Finder operations available through [`crate::CSpice::gf`].
+///
+/// # Panics
+///
+/// Starting a search from a Geometry Finder callback panics because CSPICE
+/// shares search state. Unwinding resumes after CSPICE returns to Rust.
 pub struct GfOps(pub(crate) PhantomData<*mut ()>);
 
 impl GfOps {
